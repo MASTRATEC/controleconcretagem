@@ -87,3 +87,4 @@ sozinho quando a internet voltar (o indicador no topo mostra "Sem internet · sa
 
 Mude o valor de `APP_KEY` no Netlify e faça um novo deploy. Na próxima vez que abrirem o app,
 todos terão que digitar o código novo.
+
