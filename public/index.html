@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controle de Concretagem</title>
+<meta name="description" content="Ficha digital de Controle de Concretagem: dados da obra, dosagem, cargas, alertas e PDF.">
+<meta name="theme-color" content="#2b3035">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Concretagem">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ferramenta de campo, direta, sem enfeite: uma prancheta digital.
+   IDEA: a própria ficha de papel da Mastratec, com caixas de cabeçalho condensado e linhas finas.
+   PICTURE: o formulário vivo; cada carga é uma linha da tabela que vira cartão no celular.
+   COLOUR and TYPE: grafite de concreto no topo, papel branco, cobalto para ação, vermelho só para alerta; Archivo condensado nos rótulos.
+   LAYOUT: barra fixa, lista de fichas e ficha em seções empilhadas; no computador obra e dosagem lado a lado. */
+:root{color-scheme:light;--bg:#ededea;--paper:#fff;--ink:#15181b;--mut:#59616a;--line:#d2d5d8;--field:#fbfbfa;--top:#2b3035;--acc:#1d5bd8;--accbg:#e8eefc;--bad:#c22d28;--badbg:#fdeceb;--warn:#8f5400;--warnbg:#fff2d9}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121518;--paper:#1c2024;--ink:#e8ebed;--mut:#9ca5ad;--line:#333a40;--field:#15181b;--top:#0b0d0f;--acc:#7ea8ff;--accbg:#1a2645;--bad:#ff8078;--badbg:#3b1c1a;--warn:#f2b45a;--warnbg:#3a2a10}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121518;--paper:#1c2024;--ink:#e8ebed;--mut:#9ca5ad;--line:#333a40;--field:#15181b;--top:#0b0d0f;--acc:#7ea8ff;--accbg:#1a2645;--bad:#ff8078;--badbg:#3b1c1a;--warn:#f2b45a;--warnbg:#3a2a10}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,legend{font-stretch:78%;font-weight:760;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.4vw,44px)}h2,legend{font-size:21px}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.band{padding:clamp(16px,3vw,36px) max(4vw,14px);max-width:1240px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--top);color:#fff;display:flex;align-items:center;gap:12px;padding:8px max(4vw,14px);min-height:58px}
+.brand{background:none;border:0;padding:6px 0;display:flex;align-items:baseline;gap:10px;color:#fff;text-align:left;flex-wrap:wrap;row-gap:0}
+.brand b{font-size:22px;font-weight:820;letter-spacing:-.01em}.brand b i{font-style:normal;font-weight:520}
+.brand span{font-size:14px;font-stretch:80%;opacity:.8}
+.sync{margin-left:auto;font-size:13px;font-stretch:85%;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.12);white-space:nowrap}
+.sync::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#9fb4c8;margin-right:7px;vertical-align:1px}
+.sync.ok::before{background:#8fd3ff}.sync.warn{background:#5a4214}.sync.warn::before{background:#ffb648}
+</style>
+<header class="top">
+  <button type="button" class="brand" id="home" aria-label="Ir para a lista de fichas"><b>MASTRA<i>TEC</i></b><span>Controle de concretagem</span></button>
+  <span id="sync" class="sync" role="status">Carregando…</span>
+</header>
+
+<style>
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-weight:620;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--mut)}a.btn{text-decoration:none;color:inherit}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+:root[data-theme=dark] .btn.pri{color:#0b1530}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.pri{color:#0b1530}}
+.btn.danger{color:var(--bad)}.btn.danger.solid{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.sm{min-height:40px;font-size:14px}.btn.wide{width:100%;min-height:52px;font-size:17px}
+.lnk{background:none;border:0;color:var(--acc);font-weight:600;padding:10px 0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.chips.big .chip{min-height:54px;font-size:19px;padding:0 24px;font-stretch:90%}
+.lhead{display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.tools{display:grid;gap:12px;margin-bottom:18px}
+.tools input{max-width:520px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.fi{display:grid;gap:4px;text-align:left;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--paper);border-left:6px solid var(--top)}
+.fi:hover{border-color:var(--mut);border-left-color:var(--acc)}
+.fn{font-size:14px;color:var(--mut);font-stretch:85%;font-weight:600}
+.fo{font-size:22px;font-weight:760;font-stretch:80%;line-height:1.1}
+.fm{color:var(--mut);font-size:15px}
+.fb{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:14px;align-items:center}
+.who{background:var(--accbg);color:var(--acc);font-weight:700;padding:3px 10px;border-radius:999px}
+.fa{color:var(--bad);font-weight:700}
+.empty{color:var(--mut);padding:26px 0;margin:0}
+.note{font-size:14px;color:var(--warn);background:var(--warnbg);padding:10px 14px;border-radius:10px;margin:0 0 16px}
+</style>
+<main>
+<style>
+.gate{min-height:calc(100vh - 58px);display:grid;place-items:start center;padding-top:clamp(28px,10vh,110px)}
+.gcard{width:min(100%,460px)}.gcard h1{margin-bottom:10px}.gcard .in{margin-top:6px}
+.gerr{min-height:24px;margin:10px 0 0;color:var(--bad);font-weight:600}
+.dsec{font-size:15px;font-weight:750;margin:18px 0 8px;font-stretch:85%}
+</style>
+<section id="vGate" class="band gate" hidden aria-labelledby="gTitle">
+  <div class="card gcard">
+    <h1 id="gTitle">Entrar</h1>
+    <p class="meta">Digite o código de acesso da equipe. Ele fica salvo neste aparelho, então só precisa digitar uma vez.</p>
+    <form id="gForm" style="margin-top:16px"><label for="gKey" class="lab" style="font-weight:650;color:var(--mut);font-size:14px">Código de acesso</label>
+      <div class="in"><input id="gKey" type="password" autocomplete="current-password" required><button class="btn pri" type="submit">Entrar</button></div>
+      <p id="gErr" class="gerr" role="alert"></p></form>
+  </div>
+</section>
+<section id="vList" class="band" aria-labelledby="lTitle">
+  <div class="lhead">
+    <h1 id="lTitle">Fichas de concretagem</h1>
+    <button type="button" id="novo" class="btn pri wide" style="width:auto;padding:0 26px">+ Nova ficha</button>
+  </div>
+  <p id="localNote" class="note" hidden>Servidor não encontrado: as fichas estão sendo salvas só neste aparelho. Publique o app no Netlify seguindo o LEIA-ME para salvar na nuvem.</p>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Buscar por obra, interessado, local ou nº da ficha" aria-label="Buscar fichas">
+    <div id="fResp" class="chips" role="group" aria-label="Filtrar por responsável"></div>
+  </div>
+  <div id="list" class="list"><p class="empty">Carregando fichas…</p></div>
+  <p><button type="button" id="manage" class="lnk">Configurações: responsáveis, backup e acesso</button></p>
+</section>
+
+<style>
+.ehead{display:grid;gap:12px;margin-bottom:18px}
+.ehead .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.meta{color:var(--mut);font-size:14px;margin:0}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2.4vw,24px);margin:0 0 16px;min-inline-size:0}
+fieldset.card legend,.card>h2{float:left;width:100%;padding:0 0 12px;margin:0 0 16px;border-bottom:2px solid var(--ink)}
+fieldset.card legend+*{clear:both}
+.resp{border-width:2px}.resp.need{border-color:var(--bad)}.resp .hint{display:none;color:var(--bad);font-weight:600;margin:10px 0 0}.resp.need .hint{display:block}
+.resp h2{border:0;padding:0;margin:0 0 14px;float:none}
+.grid2{display:grid;gap:0 16px}@media(min-width:980px){.grid2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 12px}
+#gEnc{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}#gTermo{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.fg.six{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));margin-top:14px}
+.f{display:flex;flex-direction:column;gap:5px}.f.w{grid-column:1/-1}
+.f>label,.f>.lab{font-size:14px;font-stretch:85%;font-weight:650;color:var(--mut);line-height:1.2}
+.in{display:flex;gap:6px}
+input,textarea{width:100%;min-height:46px;padding:9px 11px;font-size:16px;border:1px solid var(--line);border-radius:9px;background:var(--field)}
+input:hover,textarea:hover{border-color:var(--mut)}textarea{resize:vertical;min-height:64px}
+input[type=time]{font-variant-numeric:tabular-nums}
+.now{flex:none;min-height:46px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:var(--paper);font-size:13px;font-weight:700;color:var(--acc)}
+.out{min-height:46px;display:flex;align-items:center;padding:0 11px;border-radius:9px;background:var(--bg);font-weight:750;font-variant-numeric:tabular-nums}
+.sub{font-size:15px;font-weight:700;margin:18px 0 0;font-stretch:85%}
+</style>
+<section id="vEdit" class="band" hidden aria-labelledby="eTitle">
+  <div class="ehead">
+    <div class="row"><button type="button" id="back" class="btn">← Fichas</button></div>
+    <h1 id="eTitle">Ficha</h1>
+    <p id="eMeta" class="meta"></p>
+    <div class="acts">
+      <button type="button" id="pdf" class="btn">PDF da ficha</button>
+      <a id="wa" class="btn" href="https://wa.me/" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+      <button type="button" id="copy" class="btn">Copiar resumo</button>
+      <button type="button" id="dup" class="btn">Duplicar para nova ficha</button>
+      <button type="button" id="del" class="btn danger">Excluir</button>
+    </div>
+  </div>
+  <div id="respBox" class="card resp">
+    <h2>Responsável por esta ficha</h2>
+    <div id="respChips" class="chips big" role="group" aria-label="Responsável pela ficha"></div>
+    <p class="hint">Escolha quem está preenchendo a ficha.</p>
+  </div>
+  <div class="grid2">
+    <fieldset class="card"><legend>Dados da obra</legend><div id="gObra" class="fg"></div></fieldset>
+    <fieldset class="card"><legend>Dosagem do concreto fornecido</legend><div id="gDos" class="fg"></div><p class="sub">Traço por carga</p><div id="gTraco" class="fg six"></div></fieldset>
+  </div>
+
+<style>
+.chead{display:flex;flex-wrap:wrap;gap:14px;align-items:end;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:16px}
+.sum{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;width:100%}
+.st b{font-size:26px;font-weight:780;font-stretch:80%;font-variant-numeric:tabular-nums;margin-right:5px}.st span{color:var(--mut);font-size:14px}
+.st.bad b,.st.bad span{color:var(--bad)}
+.bar{flex-basis:100%;height:10px;border-radius:5px;background:var(--bg);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:5px;transition:width .4s}
+.carga{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--paper);scroll-margin-top:74px}
+.carga[open]{border-color:var(--mut);box-shadow:0 2px 0 var(--line)}
+.carga>summary{list-style:none;display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;gap:2px 12px;padding:10px 14px;cursor:pointer;min-height:62px}
+.carga>summary::-webkit-details-marker{display:none}
+.cn{grid-row:1/3;width:40px;height:40px;border-radius:9px;background:var(--top);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px}
+.cs{font-weight:700;font-size:16px}.ct{grid-column:2;color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
+.flag{grid-row:1/3;grid-column:3;color:var(--bad);background:var(--badbg);font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.cb{padding:4px 14px 16px;border-top:1px solid var(--line)}
+.alerts:not(:empty){margin:12px 0 4px;display:grid;gap:6px}
+.al,.wn{margin:0;padding:9px 12px;border-radius:9px;font-size:15px;font-weight:550}
+.al{background:var(--badbg);color:var(--bad)}.wn{background:var(--warnbg);color:var(--warn)}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px 20px;margin-top:12px}
+@media(min-width:900px){.g.gw{grid-column:span 2}}
+.g{border:0;padding:0;margin:0;min-inline-size:0}
+.g legend{font-size:16px;font-weight:750;padding:0;margin-bottom:8px;border:0;float:none}
+.gf{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.gf.gt{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.cact{margin-top:16px;display:flex;justify-content:flex-end}
+</style>
+  <section class="card" aria-labelledby="cTitle">
+    <div class="chead"><h2 id="cTitle" style="border:0;padding:0;margin:0;float:none">Cargas</h2><div id="sum" class="sum"></div></div>
+    <div id="cargas"></div>
+    <button type="button" id="addC" class="btn pri wide">+ Adicionar carga</button>
+  </section>
+  <fieldset class="card"><legend>Encerramento</legend><div id="gEnc" class="fg"></div>
+    <p class="sub">Termo de responsabilidade (NBR 7212)</p><div id="gTermo" class="fg" style="margin-top:10px"></div></fieldset>
+
+<style>
+.bbar{display:none}
+@media(max-width:700px){#vEdit{padding-bottom:96px}.bbar{display:flex;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:15;padding:10px 14px;background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.08)}.bbar .btn{flex:1}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:12px;font-weight:600;max-width:min(92vw,520px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+@media(max-width:700px){.toast{bottom:86px}}
+dialog{border:0;border-radius:16px;padding:22px;max-width:min(94vw,480px);width:100%;background:var(--paper);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,12,14,.55)}
+dialog h2{margin-bottom:12px}.dact{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.rl{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:6px}.rl li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 4px 4px 12px;border:1px solid var(--line);border-radius:10px;font-weight:650}
+.radd{display:flex;gap:8px}
+</style>
+  <div class="bbar"><button type="button" class="btn" data-go="lista">← Fichas</button><button type="button" class="btn pri" id="addC2">+ Carga</button></div>
+</section>
+</main>
+<dialog id="dlg" aria-labelledby="dT"><h2 id="dT"></h2><div id="dB"></div><div class="dact"><button type="button" class="btn" id="dNo">Cancelar</button><button type="button" class="btn pri" id="dOk">OK</button></div></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=v=>{const x=parseFloat(String(v??'').trim().replace(',','.'));return Number.isFinite(x)?x:null};
+const fmt=(x,d=1)=>x==null?'–':x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtA=x=>fmt(x,Number.isInteger(x)?0:1);
+const p2=v=>String(v).padStart(2,'0');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`};
+const nowHM=()=>{const d=new Date();return p2(d.getHours())+':'+p2(d.getMinutes())};
+const dataBR=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?`${m[3]}/${m[2]}/${m[1]}`:''};
+const mins=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?(+m[1])*60+(+m[2]):null};
+const dd=(a,b)=>{let d=b-a;if(d<-720)d+=1440;if(d>720)d-=1440;return d};
+const dur=m=>m<60?`${m} min`:`${Math.floor(m/60)}h${p2(m%60)}`;
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+const OBRA=[['numero','Ficha nº','num'],['data','Data','date'],['interessado','Interessado','text','w'],['obra','Obra','text','w'],['central','Central de concreto','text'],['ref','Ref.','text'],['local','Local','text'],['peca','Peça concretada','text'],['fck','FCK (MPa)','dec'],['volPrev','Volume previsto (m³)','dec'],['cargasPrev','Nº de cargas previstas','num']];
+const DOS=[['fckF','FCK (MPa)','dec'],['abatNom','Abatimento (cm)','dec'],['abatTol','Tolerância ± (cm)','dec']];
+const TRACO=[['cimento','Cimento'],['areia','Areia'],['p1','P1'],['p2','P2'],['agua','Água'],['aditivo','Aditivo']];
+const ENC=[['chegada','Chegada','time'],['saida','Saída','time'],['fiscal','Fiscal','text','w']];
+const TERMO=[['slumpAut','Item 5.6.2: adição suplementar de água elevando o abatimento para (mm)','dec','w'],['slumpAss','Autorizado por (item 5.6.2)','text'],['descAss','Item 5.7.2: descarga após 2h30 autorizada por','text']];
+const CLIMA=['Sol','Nublado','Chuvoso'],LANC=['Convencional','Bombeado','Submerso'];
+const CG=[{t:'Identificação',f:[['nf','Nota fiscal nº','num'],['bt','B.T. nº','num']]},
+ {t:'Horários',w:1,f:[['hMist','Início da mistura','time'],['hCheg','Chegada à obra','time'],['hDi','Início da descarga','time'],['hDt','Término da descarga','time']]},
+ {t:'Concreto',f:[['temp','Temperatura (°C)','dec'],['vol','Volume (m³)','dec'],['acum','Acumulado (m³)','out']]},
+ {t:'Água adicionada (L)',f:[['aC','Central','dec'],['aO','Obra','dec'],['aT','Total','out']]},
+ {t:'Abatimento (mm)',f:[['sC','Central','dec'],['sCh','Chegada à obra','dec'],['sA','Após adição de água','dec']]},
+ {t:'Corpos de prova',f:[['hMold','Hora da moldagem','time'],['cp','Quantidade','num'],['cpN','Numeração','text']]},
+ {t:'',w:1,f:[['obs','Observações da carga','area','w']]}];
+const HK=['hMist','hCheg','hDi','hDt'],HN=['início da mistura','chegada à obra','início da descarga','término da descarga'];
+const ATTR={text:'type="text" autocomplete="off"',num:'type="text" inputmode="numeric" autocomplete="off"',dec:'type="text" inputmode="decimal" autocomplete="off"',time:'type="time"',date:'type="date"'};
+
+let fichas=LS.get('cc.fichas',{})||{},resps=LS.get('cc.resps',null)||['Giovani','André','Renan'];
+let cur=null,openSet=new Set(),filt='Todos',q='',awaiting=null,ready=false;
+let key=LS.get('cc.key',''),mode='cloud',net=true,sync=LS.get('cc.sync',{since:0,etag:''})||{since:0,etag:''};
+if(!Object.keys(fichas).length)sync={since:0,etag:''};
+let pend=new Set(LS.get('cc.pend',[])),dels=new Set(LS.get('cc.dels',[])),need=new Set(),tSave=null,working=false,writing=null,pulling=false;
+const vList=$('#vList'),vEdit=$('#vEdit'),vGate=$('#vGate');
+
+const base=()=>({numero:'',data:today(),interessado:'',obra:'',central:'',ref:'',local:'',peca:'',fck:'',volPrev:'',cargasPrev:'',clima:[],fckF:'',abatNom:'',abatTol:'',lanc:'',cimento:'',areia:'',p1:'',p2:'',agua:'',aditivo:'',cargas:[],chegada:'',saida:'',fiscal:'',slumpAut:'',slumpAss:'',descAss:'',resp:'',criado:Date.now(),upd:Date.now(),updBy:''});
+const newId=()=>'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const nextNum=obra=>{let m=0;Object.values(fichas).forEach(f=>{if(obra&&f.obra!==obra)return;const x=parseInt(f.numero,10);if(x>m)m=x});return p2(m+1)};
+const norm=(v,id)=>{const f={...base(),...(v&&typeof v==='object'?v:{})};f.id=id;f.cargas=Array.isArray(f.cargas)?f.cargas.filter(c=>c&&typeof c==='object').map(c=>({...c})):[];f.clima=Array.isArray(f.clima)?f.clima.map(String):[];return f};
+const body=f=>{const o=clone(f);delete o.id;delete o._new;delete o._srv;return o};
+const cacheLocal=()=>{const o={};for(const k in fichas)if(!fichas[k]._new)o[k]=fichas[k];LS.set('cc.fichas',o)};
+const savePend=()=>{LS.set('cc.pend',[...pend]);LS.set('cc.dels',[...dels])};
+for(const k in fichas)fichas[k]=norm(fichas[k],k);
+
+/* ---------- campos ---------- */
+function field([k,l,t,w],v,i){
+  const id=(i==null?'h_':'c'+i+'_')+k,da=i==null?`data-k="${k}"`:`data-c="${k}" data-i="${i}"`;
+  if(t==='out')return `<div class="f"><span class="lab">${l}</span><output class="out" data-o="${k}">–</output></div>`;
+  const ctl=t==='area'?`<textarea id="${id}" ${da} rows="2">${esc(v)}</textarea>`:`<input id="${id}" ${da} ${ATTR[t]} value="${esc(v)}">`;
+  const now=t==='time'?`<button type="button" class="now" data-now="${id}" aria-label="Hora atual em ${l}">Agora</button>`:'';
+  return `<div class="f ${w?'w':''}"><label for="${id}">${l}</label><div class="in">${ctl}${now}</div></div>`;
+}
+const chipField=(g,l,o)=>`<div class="f w"><span class="lab" id="l_${g}">${l}</span><div class="chips" role="group" aria-labelledby="l_${g}">${o.map(v=>`<button type="button" class="chip" data-g="${g}" data-v="${esc(v)}" aria-pressed="false">${esc(v)}</button>`).join('')}</div></div>`;
+$('#gObra').innerHTML=OBRA.map(f=>field(f,'')).join('')+chipField('clima','Clima',CLIMA);
+$('#gDos').innerHTML=DOS.map(f=>field(f,'')).join('')+chipField('lanc','Lançamento',LANC);
+$('#gTraco').innerHTML=TRACO.map(([k,l])=>field([k,l,'dec'],'')).join('');
+$('#gEnc').innerHTML=ENC.map(f=>field(f,'')).join('');
+$('#gTermo').innerHTML=TERMO.map(f=>field(f,'')).join('');
+
+/* ---------- cálculos e alertas ---------- */
+function rng(f){const a=n(f.abatNom),t=n(f.abatTol);if(a==null||t==null)return null;const k=a<30?10:1;return [Math.round((a-t)*k),Math.round((a+t)*k)]}
+function check(c,f,r){
+  const al=[];let prev=-1;
+  HK.forEach((k,i)=>{const m=mins(c[k]);if(m==null)return;if(prev>=0&&dd(mins(c[HK[prev]]),m)<0)al.push(`${cap(HN[i])} (${c[k]}) está antes de ${HN[prev]} (${c[HK[prev]]}). Confira os horários.`);prev=i});
+  const m0=mins(c.hMist),ek=c.hDt?'hDt':c.hDi?'hDi':null;let tot=null,live=null;
+  if(m0!=null&&ek){tot=dd(m0,mins(c[ek]));if(tot<0)tot=null}
+  if(tot!=null&&tot>150)al.push(`Descarga ${ek==='hDt'?'terminou':'começou'} ${dur(tot)} após o início da mistura, acima de 2h30. Requer autorização (item 5.7.2).`);
+  if(m0!=null&&!c.hDt&&f.data===today()){live=dd(m0,mins(nowHM()));if(live<0)live=null}
+  if(live!=null&&live>150&&!(tot>150))al.push(`Já são ${dur(live)} desde o início da mistura e a descarga não terminou (limite de 2h30, item 5.7.2).`);
+  const fin=n(c.sA)??n(c.sCh);
+  if(r&&fin!=null&&(fin<r[0]||fin>r[1]))al.push(`Abatimento final de ${fmt(fin,0)} mm, fora do especificado (${r[0]} a ${r[1]} mm).`);
+  return {al,tot,live};
+}
+function calc(f){let acum=0;const r=rng(f);return (f.cargas||[]).map(c=>{const v=n(c.vol);if(v!=null)acum+=v;const a=n(c.aC),b=n(c.aO);return {acum:v!=null?acum:null,acumAll:acum,aT:a!=null||b!=null?(a??0)+(b??0):null,...check(c,f,r)}})}
+
+/* ---------- lista ---------- */
+function renderList(){
+  const qq=q.trim().toLowerCase();
+  if(filt!=='Todos'&&!resps.includes(filt))filt='Todos';
+  $('#fResp').innerHTML=['Todos',...resps].map(r=>`<button type="button" class="chip" data-f="${esc(r)}" aria-pressed="${filt===r}">${esc(r)}</button>`).join('');
+  const all=Object.values(fichas).filter(f=>!f._new);
+  const arr=all.filter(f=>(filt==='Todos'||f.resp===filt)&&(!qq||[f.obra,f.interessado,f.local,f.numero,f.central,f.resp].join(' ').toLowerCase().includes(qq)))
+    .sort((a,b)=>String(b.data||'').localeCompare(String(a.data||''))||(n(b.numero)??0)-(n(a.numero)??0));
+  $('#list').innerHTML=arr.length?arr.map(f=>{const R=calc(f),tot=R.length?R[R.length-1].acumAll:0,al=R.reduce((s,x)=>s+x.al.length,0);
+    return `<button type="button" class="fi" data-open="${esc(f.id)}"><span class="fn">Ficha ${esc(f.numero||'—')} · ${esc(dataBR(f.data)||'sem data')}</span><span class="fo">${esc(f.obra||'Obra sem nome')}</span><span class="fm">${esc([f.interessado,f.local].filter(Boolean).join(' · ')||'—')}</span><span class="fb"><span class="who">${esc(f.resp||'Sem responsável')}</span><span>${f.cargas.length} ${f.cargas.length===1?'carga':'cargas'} · ${fmt(tot)} m³</span>${al?`<span class="fa">${al} ${al===1?'alerta':'alertas'}</span>`:''}</span></button>`}).join('')
+    :`<p class="empty">${all.length?'Nenhuma ficha encontrada com esse filtro.':(ready||mode==='local'||!net?'Nenhuma ficha ainda. Toque em “Nova ficha” para começar.':'Carregando fichas…')}</p>`;
+}
+
+/* ---------- editor ---------- */
+function title(){$('#eTitle').textContent=`Ficha ${cur.numero||'—'}${cur.obra?' · '+cur.obra:''}`}
+function meta(){const d=new Date(cur.upd||Date.now());$('#eMeta').textContent=cur._new?'Ficha nova: começa a salvar assim que você preencher algo.':`Data da concretagem: ${dataBR(cur.data)||'—'} · Última alteração ${p2(d.getDate())}/${p2(d.getMonth()+1)} às ${p2(d.getHours())}:${p2(d.getMinutes())}${cur.updBy?' por '+cur.updBy:''}`}
+function renderResp(){const list=[...resps];if(cur.resp&&!list.includes(cur.resp))list.push(cur.resp);$('#respChips').innerHTML=list.map(r=>`<button type="button" class="chip" data-g="resp" data-v="${esc(r)}" aria-pressed="${cur.resp===r}">${esc(r)}</button>`).join('')}
+function syncChips(){$$('.chip[data-g]',vEdit).forEach(b=>{const g=b.dataset.g,v=b.dataset.v;b.setAttribute('aria-pressed',g==='clima'?cur.clima.includes(v):g==='lanc'?cur.lanc===v:cur.resp===v)});$('#respBox').classList.toggle('need',!cur.resp)}
+function fillEditor(){$$('[data-k]',vEdit).forEach(el=>{el.value=String(cur[el.dataset.k]??'')});renderResp();syncChips();renderCargas();title();meta();}
+function cardHtml(c,i){
+  return `<details class="carga" data-i="${i}" ${openSet.has(i)?'open':''}><summary><span class="cn">${i+1}</span><span class="cs" data-o="head"></span><span class="ct" data-o="time"></span><span class="flag" data-o="flag" hidden></span></summary><div class="cb"><div class="alerts" data-o="alerts"></div><div class="groups">${CG.map(g=>`<fieldset class="g ${g.w?'gw':''}">${g.t?`<legend>${g.t}</legend>`:''}<div class="gf ${g.f[0][2]==='time'?'gt':''}">${g.f.map(f=>field(f,c[f[0]],i)).join('')}</div></fieldset>`).join('')}</div><div class="cact"><button type="button" class="btn danger sm" data-rm="${i}">Remover carga ${i+1}</button></div></div></details>`;
+}
+function renderCargas(){$('#cargas').innerHTML=cur.cargas.length?cur.cargas.map(cardHtml).join(''):`<p class="empty">Nenhuma carga registrada. Use “Adicionar carga” quando o primeiro caminhão chegar.</p>`;refreshAll()}
+function refreshAll(){
+  if(!cur)return;const R=calc(cur);
+  $$('#cargas .carga').forEach(el=>{const i=+el.dataset.i,c=cur.cargas[i],x=R[i];if(!c||!x)return;const o=k=>el.querySelector(`[data-o="${k}"]`);
+    o('head').textContent=[c.nf?'NF '+c.nf:'NF —',n(c.vol)!=null?fmt(n(c.vol))+' m³':null,c.bt?'B.T. '+c.bt:null].filter(Boolean).join(' · ');
+    o('time').textContent=(c.hMist||c.hDt)?`${c.hMist||'--:--'} → ${c.hDt||'--:--'}${x.tot!=null&&c.hDt?' · '+dur(x.tot):''}${x.live!=null?' · em andamento há '+dur(x.live):''}`:'Sem horários';
+    const fl=o('flag');fl.hidden=!x.al.length;fl.textContent=x.al.length===1?'1 alerta':x.al.length+' alertas';
+    o('acum').textContent=x.acum!=null?fmt(x.acum):'–';o('aT').textContent=x.aT!=null?fmtA(x.aT):'–';
+    o('alerts').innerHTML=x.al.map(a=>`<p class="al">${esc(a)}</p>`).join('')+(x.live!=null&&x.live>=120&&x.live<=150?`<p class="wn">Atenção: ${dur(x.live)} desde o início da mistura. O limite sem autorização é 2h30.</p>`:'');
+  });
+  const C=cur.cargas,tot=R.length?R[R.length-1].acumAll:0,pv=n(cur.volPrev),cp=n(cur.cargasPrev),ag=C.reduce((s,c)=>s+(n(c.aO)??0),0),cps=C.reduce((s,c)=>s+(n(c.cp)??0),0),al=R.reduce((s,x)=>s+x.al.length,0),pct=pv?Math.min(100,tot/pv*100):0;
+  $('#sum').innerHTML=`<div class="st"><b>${C.length}</b><span>${cp!=null?'de '+fmtA(cp)+' cargas':'cargas'}</span></div><div class="st"><b>${fmt(tot)}</b><span>${pv!=null?'de '+fmtA(pv)+' m³':'m³'}</span></div><div class="st"><b>${fmtA(ag)}</b><span>L de água na obra</span></div><div class="st"><b>${fmtA(cps)}</b><span>corpos de prova</span></div><div class="st ${al?'bad':''}"><b>${al}</b><span>${al===1?'alerta':'alertas'}</span></div>${pv?`<div class="bar" role="img" aria-label="${fmt(pct,0)}% do volume previsto"><i style="width:${pct.toFixed(1)}%"></i></div>`:''}`;
+}
+
+/* ---------- salvar e sincronizar (Netlify) ---------- */
+const SY={load:['Conectando…',''],ok:['Tudo salvo','ok'],saving:['Salvando…',''],local:['Salvo só neste aparelho','warn'],off:['Sem internet · salvo no aparelho','warn'],err:['Alterações pendentes','warn']};
+function setSync(s){const e=$('#sync');e.textContent=SY[s][0];e.className='sync '+SY[s][1];$('#localNote').hidden=mode!=='local'}
+function updateSync(){if(mode==='local')return setSync('local');if(!net)return setSync('off');if(working||need.size||tSave)return setSync('saving');if(pend.size||dels.size)return setSync('err');setSync(ready?'ok':'load')}
+function touch(){if(!cur)return;delete cur._new;cur.upd=Date.now();cur.updBy=cur.resp||'';fichas[cur.id]=cur;need.add(cur.id);setSync('saving');clearTimeout(tSave);tSave=setTimeout(flush,700);meta()}
+const flushNow=()=>{if(tSave){clearTimeout(tSave);tSave=null}flush()};
+const isDirty=()=>!!cur&&(tSave!==null||need.has(cur.id)||pend.has(cur.id)||writing===cur.id);
+async function api(path,o={}){
+  let r;
+  try{r=await fetch('/api'+path,{method:o.method||'GET',body:o.body?JSON.stringify(o.body):undefined,headers:{'content-type':'application/json','x-app-key':key,...(o.headers||{})},cache:'no-store'})}
+  catch{net=false;throw {code:'net'}}
+  net=true;const ct=r.headers.get('content-type')||'';let d=null;
+  if(ct.includes('json')){try{d=await r.json()}catch{}}
+  if(!d){if(r.status===404||r.status===405||r.ok){mode='local';throw {code:'nobackend'}}throw {code:'server',msg:'O servidor não respondeu direito. Tente de novo.'}}
+  if(r.status===401){gate(d.error||'Código de acesso incorreto.');throw {code:'auth'}}
+  if(r.status>=500)throw {code:'server',msg:d.error||'Erro no servidor.'};
+  return {s:r.status,d};
+}
+function onErr(e){if(e?.code==='server')toast(e.msg);updateSync()}
+async function pull(){
+  if(pulling||mode==='local'||!key||!vGate.hidden)return;pulling=true;
+  try{const {s,d}=await api('/fichas?since='+(sync.since||0),{headers:{'x-etag':sync.etag||''}});if(s===200&&!d.unchanged)merge(d);ready=true}
+  catch(e){onErr(e)}
+  pulling=false;if(net&&mode==='cloud'&&vGate.hidden)await flush();updateSync();if(awaiting)route();
+}
+function merge(d){
+  const ids=new Set(Array.isArray(d.ids)?d.ids:[]);
+  for(const id of Object.keys(fichas)){const f=fichas[id];if(f._new||!f._srv||pend.has(id)||need.has(id))continue;
+    if(!ids.has(id)){delete fichas[id];if(cur&&cur.id===id){cur=null;toast('Essa ficha foi excluída em outro aparelho.');go('lista')}}}
+  (Array.isArray(d.fichas)?d.fichas:[]).forEach(v=>{if(!v||typeof v!=='object'||typeof v.id!=='string'||dels.has(v.id))return;
+    const f=norm(v,v.id),loc=fichas[f.id];f._srv=v._srv;
+    if(loc&&(pend.has(f.id)||need.has(f.id)||(cur&&cur.id===f.id&&isDirty())))return;
+    if(!loc||(loc._srv||0)<(f._srv||0)){fichas[f.id]=f;if(cur&&cur.id===f.id){cur=f;fillEditor()}}});
+  const r=d.config?.responsaveis;
+  if(Array.isArray(r)&&r.length){const nr=r.map(String).filter(Boolean);if(JSON.stringify(nr)!==JSON.stringify(resps)){resps=nr;LS.set('cc.resps',resps);if(cur){renderResp();syncChips()}}}
+  sync={since:d.now||0,etag:d.etag||''};LS.set('cc.sync',sync);cacheLocal();if(!vList.hidden)renderList();
+}
+function conflict(loc,srv){
+  const s=norm(srv,loc.id),cp={...clone(loc),id:newId(),numero:String(loc.numero||'')+' (cópia)'};s._srv=srv._srv;delete cp._srv;delete cp._new;
+  fichas[cp.id]=cp;need.add(cp.id);fichas[s.id]=s;pend.delete(s.id);
+  if(cur&&cur.id===s.id){cur=s;fillEditor()}
+  toast(`A ficha ${loc.numero||''} foi alterada em outro aparelho. Suas alterações foram guardadas como “Ficha ${cp.numero}”.`);
+}
+function gone(id){delete fichas[id];pend.delete(id);if(cur&&cur.id===id){cur=null;go('lista')}toast('Essa ficha foi excluída por outra pessoa.')}
+async function flush(){
+  tSave=null;cacheLocal();if(working)return;
+  if(mode==='local'||!key||!vGate.hidden){need.forEach(id=>pend.add(id));need.clear();savePend();updateSync();return}
+  working=true;let stop=false;
+  for(const id of [...dels]){try{const {s}=await api('/fichas/'+encodeURIComponent(id),{method:'DELETE'});if(s===200||s===404)dels.delete(id)}catch(e){onErr(e);stop=true;break}}
+  pend.forEach(id=>need.add(id));
+  while(!stop&&need.size){
+    const id=need.values().next().value;need.delete(id);const f=fichas[id];if(!f||f._new){pend.delete(id);continue}
+    writing=id;setSync('saving');
+    try{const {s,d}=await api('/fichas/'+encodeURIComponent(id),{method:'PUT',body:{ficha:body(f),base:f._srv||0}});
+      if(s===200){f._srv=d.srv;pend.delete(id)}
+      else if(s===409&&d.ficha)conflict(f,d.ficha);
+      else if(s===410)gone(id);
+      else{pend.add(id);toast(d.error||'Não foi possível salvar a ficha.');stop=true}}
+    catch(e){pend.add(id);onErr(e);stop=true}
+    writing=null;
+  }
+  if(stop){need.forEach(id=>pend.add(id));need.clear()}
+  savePend();cacheLocal();working=false;updateSync();
+}
+async function saveResps(){LS.set('cc.resps',resps);renderList();if(cur){renderResp();syncChips()}
+  if(mode==='cloud'&&key){try{const {s,d}=await api('/config',{method:'PUT',body:{responsaveis:resps}});if(s!==200)toast(d.error||'Não foi possível salvar a lista.')}catch(e){if(e.code==='net')toast('Sem internet: a lista foi salva só neste aparelho.');else onErr(e)}}}
+function gate(msg){vGate.hidden=false;vList.hidden=true;vEdit.hidden=true;$('#gErr').textContent=msg||'';setTimeout(()=>$('#gKey').focus(),60)}
+
+/* ---------- navegação ---------- */
+function showList(){if(cur){flushNow();if(cur._new)delete fichas[cur.id]}cur=null;vEdit.hidden=true;vList.hidden=false;renderList()}
+function openFicha(id){if(cur&&cur.id!==id){flushNow();if(cur._new)delete fichas[cur.id]}cur=fichas[id];setTimeout(()=>libs().catch(()=>{}),1500);openSet=new Set(cur.cargas.length?[cur.cargas.length-1]:[]);fillEditor();vList.hidden=true;vEdit.hidden=false;window.scrollTo(0,0)}
+function route(){
+  if(!vGate.hidden)return;
+  const h=decodeURIComponent(location.hash.slice(1));awaiting=null;
+  if(h.startsWith('f-')){const id=h.slice(2);if(fichas[id]){if(!cur||cur.id!==id||vEdit.hidden)openFicha(id);return}
+    if(!ready&&mode==='cloud'&&net){awaiting=id;vEdit.hidden=true;vList.hidden=false;$('#list').innerHTML='<p class="empty">Abrindo ficha…</p>';return}
+    toast('Essa ficha não foi encontrada.');history.replaceState(null,'','#lista')}
+  showList();
+}
+window.addEventListener('hashchange',route);
+const go=h=>{if(location.hash==='#'+h)route();else location.hash=h};
+
+/* ---------- ações ---------- */
+function newFicha(dupOf){
+  const f={...base(),id:newId(),_new:true,resp:LS.get('cc.last','')};
+  if(dupOf){['interessado','obra','central','ref','local','fck','fckF','abatNom','abatTol','lanc','cimento','areia','p1','p2','agua','aditivo','fiscal','resp'].forEach(k=>f[k]=clone(dupOf[k]??''));delete f._new}
+  f.numero=nextNum(f.obra);if(!f.fiscal&&f.resp)f.fiscal=f.resp;
+  fichas[f.id]=f;if(dupOf){need.add(f.id);flush()}go('f-'+f.id);
+}
+function addCarga(){
+  const C=cur.cargas,p=C[C.length-1]||{};
+  C.push({nf:'',bt:'',hMist:'',hCheg:'',hDi:'',hDt:'',temp:'',vol:p.vol||'',aC:'',aO:'',sC:'',sCh:'',sA:'',hMold:'',cp:p.cp||'',cpN:'',obs:''});
+  const i=C.length-1;openSet=new Set([i]);renderCargas();touch();
+  const el=$(`#cargas .carga[data-i="${i}"]`);el?.scrollIntoView({behavior:'smooth',block:'start'});
+  setTimeout(()=>document.getElementById(`c${i}_nf`)?.focus({preventScroll:true}),350);
+}
+function resumo(f){
+  const R=calc(f),tot=R.length?R[R.length-1].acumAll:0,ag=f.cargas.reduce((s,c)=>s+(n(c.aO)??0),0),cps=f.cargas.reduce((s,c)=>s+(n(c.cp)??0),0);
+  const L=[`*Controle de Concretagem · Ficha ${f.numero||'—'}*`,`Obra: ${f.obra||'—'}${f.local?' ('+f.local+')':''}`];
+  if(f.interessado)L.push(`Interessado: ${f.interessado}`);
+  L.push(`Data: ${dataBR(f.data)||'—'} · Responsável: ${f.resp||'—'}`);
+  L.push([f.fckF||f.fck?`FCK ${f.fckF||f.fck} MPa`:'',f.abatNom?`Abatimento ${f.abatNom}${f.abatTol?' ± '+f.abatTol:''} cm`:'',f.lanc].filter(Boolean).join(' · ')||'');
+  L.push(`Cargas: ${f.cargas.length}${f.cargasPrev?' de '+f.cargasPrev:''} · Volume: ${fmt(tot)}${f.volPrev?' de '+f.volPrev:''} m³`);
+  L.push(`Água adicionada na obra: ${fmtA(ag)} L · Corpos de prova: ${fmtA(cps)}`);
+  if(f.chegada||f.saida)L.push(`Chegada ${f.chegada||'—'} · Saída ${f.saida||'—'}`);
+  const al=[];R.forEach((x,i)=>x.al.forEach(a=>al.push(`• Carga ${i+1}: ${a}`)));
+  if(al.length)L.push('','Alertas:',...al);
+  return L.filter((s,i)=>s!==''||i>0).join('\n');
+}
+function ask(t,html,ok='Confirmar',danger=false,noCancel=false){return new Promise(res=>{const d=$('#dlg');let done=false;$('#dT').textContent=t;$('#dB').innerHTML=html;const o=$('#dOk'),c=$('#dNo');o.textContent=ok;o.className='btn '+(danger?'danger solid':'pri');c.hidden=noCancel;
+  const end=v=>{if(done)return;done=true;o.onclick=c.onclick=d.onclose=null;if(d.open)d.close();res(v)};o.onclick=()=>end(true);c.onclick=()=>end(false);d.onclose=()=>end(false);d.showModal()})}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3800)}
+
+/* ---------- PDF ---------- */
+const loadJs=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('load'));document.head.appendChild(s)});
+const loadAny=async a=>{for(let i=0;i<a.length;i++){try{return await loadJs(a[i])}catch(e){if(i===a.length-1)throw e}}};
+let libP=null;const libs=()=>libP||(libP=(async()=>{if(!window.jspdf)await loadAny(['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js']);await loadAny(['https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js','https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js'])})().catch(e=>{libP=null;throw e}));
+const P=s=>String(s??'').replace(/[–—]/g,'-').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/•/g,'-').replace(/[^\x00-\xFF]/g,'');
+function buildPdf(f){
+  const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),W=297,M=10,R=calc(f);
+  const S={fontSize:8,cellPadding:1.3,lineColor:110,lineWidth:.2,textColor:20,valign:'middle'},B={fontStyle:'bold',fillColor:238};
+  const T=o=>doc.autoTable({theme:'grid',styles:S,margin:{left:M,right:M},...o});
+  doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('MASTRATEC',M,15);
+  doc.setFont('helvetica','normal');doc.setFontSize(7);doc.text('CONTROLE TECNOLÓGICO',M,19.5);
+  doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('CONTROLE DE CONCRETAGEM',W/2,15,{align:'center'});
+  doc.setFontSize(11);doc.text(P('Ficha nº '+(f.numero||'-')),W-M,15,{align:'right'});
+  const lw=(W-2*M)*.6;
+  T({startY:23,margin:{left:M},tableWidth:lw,columnStyles:{0:{...B,cellWidth:33},2:{...B,cellWidth:36}},body:[
+    ['Interessado',{content:P(f.interessado),colSpan:3}],['Obra',{content:P(f.obra),colSpan:3}],
+    ['Central de concreto',P(f.central),'Ref.',P(f.ref)],['FCK (MPa)',P(f.fck),'Local',P(f.local)],
+    ['Volume prev. (m3)',P(f.volPrev),'Data',dataBR(f.data)],['Peça concretada',{content:P(f.peca),colSpan:3}],
+    ['Clima',P(f.clima.join(', ')),'Nº de cargas previstas',P(f.cargasPrev)]]});
+  const y1=doc.lastAutoTable.finalY;
+  T({startY:23,margin:{left:M+lw+4,right:M},head:[[{content:'DOSAGEM DO CONCRETO FORNECIDO',colSpan:6}]],headStyles:{fillColor:225,textColor:20,halign:'center',fontStyle:'bold'},body:[
+    [{content:'FCK (MPa)',colSpan:2,styles:B},P(f.fckF),{content:'Lançamento',colSpan:2,styles:B},P(f.lanc)],
+    [{content:'Abatimento (cm)',colSpan:2,styles:B},P(f.abatNom?f.abatNom+(f.abatTol?' ± '+f.abatTol:''):''),{content:'',colSpan:3}],
+    TRACO.map(t=>({content:t[1],styles:{...B,halign:'center'}})),TRACO.map(t=>({content:P(f[t[0]]),styles:{halign:'center'}}))]});
+  const y2=doc.lastAutoTable.finalY,H=(c,o={})=>({content:c,...o});
+  const head=[[H('Nº',{rowSpan:3}),H('Nota fiscal nº',{rowSpan:3}),H('B.T. nº',{rowSpan:3}),H('Horário',{colSpan:4}),H('Temp. concreto (°C)',{rowSpan:3}),H('Concreto (m3)',{colSpan:2}),H('Água adicionada (L)',{colSpan:3}),H('Abatimento (mm)',{colSpan:3}),H('Hora da moldagem',{rowSpan:3}),H('Corpos de prova',{rowSpan:3}),H('Observações',{rowSpan:3})],
+    [H('Transporte',{colSpan:2}),H('Descarga',{colSpan:2}),H('Unit.',{rowSpan:2}),H('Acum.',{rowSpan:2}),H('Central',{rowSpan:2}),H('Obra',{rowSpan:2}),H('Total',{rowSpan:2}),H('Central',{rowSpan:2}),H('Chegada à obra',{rowSpan:2}),H('Após adic. água',{rowSpan:2})],
+    ['Início mistura','Chegada à obra','Início','Término']];
+  const rows=f.cargas.map((c,i)=>{const x=R[i];return [i+1,c.nf,c.bt,c.hMist,c.hCheg,c.hDi,c.hDt,c.temp,c.vol,x.acum!=null?fmt(x.acum):'',c.aC,c.aO,x.aT!=null?fmtA(x.aT):'',c.sC,c.sCh,c.sA,c.hMold,[c.cp,c.cpN].filter(Boolean).join(' · '),c.obs].map(P)});
+  for(let i=rows.length;i<(parseInt(f.cargasPrev,10)||0)&&i<40;i++)rows.push([String(i+1),...Array(18).fill('')]);
+  T({startY:Math.max(y1,y2)+4,head,body:rows,styles:{...S,fontSize:7.5,halign:'center'},headStyles:{fillColor:225,textColor:20,fontStyle:'bold',halign:'center',lineWidth:.2,lineColor:110,fontSize:7},columnStyles:{0:{cellWidth:7,fontStyle:'bold'},18:{halign:'left',cellWidth:44}},
+    didParseCell:d=>{if(d.section==='body'&&d.column.index===6){const x=R[d.row.index];if(x&&x.tot>150){d.cell.styles.textColor=[194,45,40];d.cell.styles.fontStyle='bold'}}}});
+  let y=doc.lastAutoTable.finalY+3;
+  T({startY:y,body:[['Chegada',P(f.chegada),'Saída',P(f.saida),'Fiscal',P(f.fiscal),'Responsável',P(f.resp)]],columnStyles:{0:B,2:B,4:B,6:B}});
+  y=doc.lastAutoTable.finalY+7;if(y>190){doc.addPage();y=16}
+  doc.setFontSize(8);doc.setFont('helvetica','bold');const tw=doc.getTextWidth('TERMO DE RESPONSABILIDADE');doc.text('TERMO DE RESPONSABILIDADE',M,y);
+  doc.setFont('helvetica','normal');doc.text('É de responsabilidade do engenheiro da obra os seguintes itens referentes à NBR 7212.',M+tw+4,y);
+  doc.text(P(`Item 5.6.2 - Adição suplementar de água elevando o abatimento do slump para ${f.slumpAut||'________'} mm. Autorizado - Ass.: ${f.slumpAss||'______________________________'}`),M,y+6);
+  doc.text(P(`Item 5.7.2 - Autorizo a descarga de concreto após 2,5 h (duas horas e 30 minutos). Autorizado - Ass.: ${f.descAss||'______________________________'}`),M,y+12);
+  doc.setFontSize(6.5);doc.setTextColor(120);doc.text(P(`Gerado em ${dataBR(today())} às ${nowHM()} · Responsável pela ficha: ${f.resp||'-'}`),W-M,204,{align:'right'});
+  return doc;
+}
+async function pdf(){
+  const f=cur;if(!f)return;
+  try{await libs()}catch{toast('Não foi possível carregar o gerador de PDF. Verifique a internet e tente de novo.');return}
+  const name=P(`Ficha ${f.numero||''} - ${f.obra||'obra'} - ${dataBR(f.data).replace(/\//g,'-')}`).replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()+'.pdf';
+  const doc=buildPdf(f);
+  try{const file=new File([doc.output('blob')],name,{type:'application/pdf'});
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:name});return}}
+  catch(e){if(e?.name==='AbortError')return}
+  doc.save(name);toast('PDF baixado.');
+}
+function exportBackup(){
+  const data={app:'controle-concretagem',versao:1,exportado:new Date().toISOString(),responsaveis:resps,fichas:Object.values(fichas).filter(f=>!f._new).map(f=>({...body(f),id:f.id}))};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+  a.download=`backup-concretagem-${today()}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+async function importBackup(file){
+  let d;try{d=JSON.parse(await file.text())}catch{toast('Arquivo inválido: não é um backup do app.');return}
+  const list=Array.isArray(d)?d:Array.isArray(d?.fichas)?d.fichas:d&&typeof d==='object'&&d.cargas?[d]:[];
+  let add=0,skip=0;
+  list.forEach(v=>{if(!v||typeof v!=='object')return;const id=typeof v.id==='string'&&/^[a-z0-9]{4,40}$/i.test(v.id)?v.id:newId();
+    if(fichas[id]){skip++;return}const f=norm(v,id);delete f._srv;fichas[id]=f;need.add(id);add++});
+  if(Array.isArray(d?.responsaveis)&&d.responsaveis.length){const r=[...new Set([...resps,...d.responsaveis.map(String).filter(Boolean)])];if(r.length!==resps.length){resps=r;saveResps()}}
+  cacheLocal();renderList();flush();
+  toast(add?`${add} ${add===1?'ficha importada':'fichas importadas'}${skip?`, ${skip} já existia${skip===1?'':'m'}`:''}.`:'Nenhuma ficha nova no arquivo.');
+}
+
+/* ---------- eventos ---------- */
+const onInput=e=>{const t=e.target;if(!cur)return;
+  if(t.dataset.k){if(cur[t.dataset.k]===t.value)return;cur[t.dataset.k]=t.value;if(['numero','obra'].includes(t.dataset.k))title();refreshAll();touch()}
+  else if(t.dataset.c){const c=cur.cargas[+t.dataset.i];if(c&&c[t.dataset.c]!==t.value){c[t.dataset.c]=t.value;refreshAll();touch()}}};
+vEdit.addEventListener('input',onInput);vEdit.addEventListener('change',onInput);
+$('#cargas').addEventListener('toggle',e=>{const d=e.target;if(!d.matches?.('.carga'))return;const i=+d.dataset.i;d.open?openSet.add(i):openSet.delete(i)},true);
+vEdit.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||!cur)return;
+  if(b.dataset.now){const el=document.getElementById(b.dataset.now);if(el){el.value=nowHM();onInput({target:el})}return}
+  if(b.dataset.g){const g=b.dataset.g,v=b.dataset.v;
+    if(g==='clima'){const s=new Set(cur.clima);s.has(v)?s.delete(v):s.add(v);cur.clima=CLIMA.filter(x=>s.has(x))}
+    else if(g==='lanc')cur.lanc=cur.lanc===v?'':v;
+    else{cur.resp=v;LS.set('cc.last',v);if(!cur.fiscal){cur.fiscal=v;$('#h_fiscal').value=v}}
+    syncChips();touch();return}
+  if(b.dataset.rm!=null){const i=+b.dataset.rm,c=cur.cargas[i];if(!c)return;
+    if(await ask(`Remover a carga ${i+1}?`,`<p>${c.nf?'Nota fiscal '+esc(c.nf)+'. ':''}Todos os dados desta carga serão apagados.</p>`,'Remover',true)){cur.cargas.splice(i,1);openSet=new Set();renderCargas();touch()}return}
+  if(b.dataset.go)go(b.dataset.go);
+});
+$('#addC').onclick=addCarga;$('#addC2').onclick=addCarga;
+$('#back').onclick=()=>go('lista');$('#home').onclick=()=>go('lista');
+$('#novo').onclick=()=>newFicha();
+$('#dup').onclick=()=>{if(cur){const s=cur;flushNow();newFicha(s);toast('Nova ficha criada com os dados da obra e da dosagem.')}};
+$('#del').onclick=async()=>{if(!cur)return;const f=cur;
+  if(!await ask(`Excluir a ficha ${f.numero||''}?`,`<p>${esc(f.obra||'Ficha sem obra')} · ${esc(dataBR(f.data))}. A ficha e todas as cargas serão apagadas para todos.</p>`,'Excluir',true))return;
+  need.delete(f.id);pend.delete(f.id);if(!f._new)dels.add(f.id);savePend();delete fichas[f.id];cacheLocal();cur=null;go('lista');flush()};
+$('#wa').addEventListener('click',e=>{if(!cur){e.preventDefault();return}e.currentTarget.href='https://wa.me/?text='+encodeURIComponent(resumo(cur))});
+$('#copy').onclick=()=>{if(!cur)return;const t=resumo(cur);const fb=()=>ask('Copie o resumo',`<textarea readonly rows="12" style="font-size:14px">${esc(t)}</textarea>`,'Fechar',false,true);
+  try{navigator.clipboard.writeText(t).then(()=>toast('Resumo copiado. Cole no WhatsApp ou no e-mail.'),fb)}catch{fb()}};
+$('#pdf').onclick=pdf;
+$('#q').addEventListener('input',e=>{q=e.target.value;renderList()});
+vList.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.f!=null){filt=b.dataset.f;renderList()}else if(b.dataset.open)go('f-'+b.dataset.open)});
+$('#manage').onclick=()=>{
+  const draw=()=>{$('#dB').innerHTML=`<p class="dsec">Responsáveis</p><p class="meta" style="margin-bottom:10px">Esses nomes aparecem para escolher o responsável de cada ficha.</p><ul class="rl">${resps.map((r,i)=>`<li>${esc(r)}<button type="button" class="btn danger sm" data-rr="${i}" aria-label="Remover ${esc(r)}">Remover</button></li>`).join('')}</ul><div class="radd"><input id="rNew" type="text" placeholder="Novo nome" aria-label="Novo responsável" autocomplete="off"><button type="button" class="btn pri" id="rAdd">Adicionar</button></div>
+  <p class="dsec">Backup</p><div class="acts"><button type="button" class="btn" id="bExp">Baixar backup</button><label class="btn" for="bImp">Importar backup</label><input type="file" id="bImp" accept=".json,application/json" hidden></div>
+  <p class="dsec">Acesso</p><button type="button" class="btn" id="bOut">Sair deste aparelho</button>`};
+  ask('Configurações','','Fechar',false,true);draw();
+  const add=()=>{const i=$('#rNew'),v=i.value.trim();if(!v)return;if(!resps.some(r=>r.toLowerCase()===v.toLowerCase())){resps=[...resps,v];saveResps()}draw();$('#rNew').focus()};
+  $('#dB').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.id==='rAdd')add();
+    else if(b.id==='bExp')exportBackup();
+    else if(b.id==='bOut'){$('#dlg').close();key='';LS.set('cc.key','');gate('Você saiu. Digite o código para entrar de novo.')}
+    else if(b.dataset.rr!=null){if(resps.length<=1){toast('Mantenha pelo menos um nome.');return}resps=resps.filter((_,i)=>i!==+b.dataset.rr);saveResps();draw()}};
+  $('#dB').onchange=e=>{if(e.target.id==='bImp'&&e.target.files[0]){importBackup(e.target.files[0]);$('#dlg').close()}};
+  $('#dB').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='rNew'){e.preventDefault();add()}};
+};
+$('#gForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('#gKey').value.trim();if(!v)return;key=v;$('#gErr').textContent='Verificando…';
+  try{await api('/ping');LS.set('cc.key',key);$('#gKey').value='';vGate.hidden=true;route();pull()}
+  catch(err){if(err.code==='net')$('#gErr').textContent='Sem internet. Tente de novo quando tiver sinal.';else if(err.code==='nobackend'){vGate.hidden=true;LS.set('cc.key',key);route();updateSync()}else if(err.code==='server')$('#gErr').textContent=err.msg}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushNow();else pull()});
+window.addEventListener('online',()=>pull());
+setInterval(()=>{if(cur&&!vEdit.hidden)refreshAll()},30000);
+setInterval(()=>{if(!document.hidden)pull()},45000);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
+
+renderList();setSync('load');
+(async()=>{
+  try{await api('/ping');route();pull()}
+  catch(e){if(e.code==='auth')return;if(e.code==='nobackend'){route();updateSync();return}
+    if(e.code==='server'){if(!key)gate(e.msg);else{route();toast(e.msg);updateSync()}return}
+    if(!key)gate('Sem internet. Conecte-se para entrar pela primeira vez.');else{route();updateSync()}}
+})();
+}
+</script>
+</body>
+</html>

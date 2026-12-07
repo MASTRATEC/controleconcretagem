@@ -1,0 +1,10 @@
+{
+  "name": "controle-concretagem",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ficha digital de Controle de Concretagem (Netlify + Netlify Blobs)",
+  "dependencies": {
+    "@netlify/blobs": "^10.7.13"
+  }
+}
