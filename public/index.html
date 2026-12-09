@@ -37,17 +37,28 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 <body>
 
 <style>
-.top{position:sticky;top:0;z-index:20;background:var(--top);color:#fff;display:flex;align-items:center;gap:12px;padding:8px max(4vw,14px);min-height:58px}
+.top{position:sticky;top:0;z-index:20;background:var(--top);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px max(4vw,14px);min-height:58px}
 .brand{background:none;border:0;padding:6px 0;display:flex;align-items:baseline;gap:10px;color:#fff;text-align:left;flex-wrap:wrap;row-gap:0}
 .brand b{font-size:22px;font-weight:820;letter-spacing:-.01em}.brand b i{font-style:normal;font-weight:520}
 .brand span{font-size:14px;font-stretch:80%;opacity:.8}
+.tabs{display:flex;gap:4px;margin-left:10px}
+.tabs button{background:transparent;border:0;color:#d5dbe0;min-height:44px;padding:0 16px;border-radius:9px;font-weight:650;font-size:15px}
+.tabs button:hover{background:rgba(255,255,255,.1)}.tabs button[aria-current=page]{background:#fff;color:#1b1f23}
+body.gated .tabs{display:none}
 .sync{margin-left:auto;font-size:13px;font-stretch:85%;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.12);white-space:nowrap}
 .sync::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#9fb4c8;margin-right:7px;vertical-align:1px}
 .sync.ok::before{background:#8fd3ff}.sync.warn{background:#5a4214}.sync.warn::before{background:#ffb648}
+.hact{display:none;flex-basis:100%;gap:10px;padding:2px 0 4px}
+.hact .btn{flex:1;min-height:46px;font-size:16px}.hact #hBack{background:transparent;border-color:rgba(255,255,255,.35);color:#fff}
+@media(max-width:1000px){.brand span{display:none}}
+@media(max-width:700px){.tabs{order:3;flex-basis:100%;margin:0 0 2px}.tabs button{flex:1;background:rgba(255,255,255,.08);padding:0 4px;font-size:14px}
+  body.editing .tabs{display:none}body.editing .hact{display:flex}body.editing .ehead .row{display:none}body.editing .carga{scroll-margin-top:128px}}
 </style>
 <header class="top">
   <button type="button" class="brand" id="home" aria-label="Ir para a lista de fichas"><b>MASTRA<i>TEC</i></b><span>Controle de concretagem</span></button>
+  <nav class="tabs" id="tabs" aria-label="Seções do app"><button type="button" data-tab="lista" aria-current="page">Fichas</button><button type="button" data-tab="obras">Obras</button><button type="button" data-tab="clientes">Clientes</button><button type="button" data-tab="relatorios">Relatórios</button></nav>
   <span id="sync" class="sync" role="status">Carregando…</span>
+  <div class="hact"><button type="button" class="btn" id="hBack">← Fichas</button><button type="button" class="btn pri" id="addC2">+ Nova carga</button></div>
 </header>
 
 <style>
@@ -62,15 +73,18 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .chips.big .chip{min-height:54px;font-size:19px;padding:0 24px;font-stretch:90%}
 .lhead{display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.lhead .btn{min-height:52px;font-size:17px;padding:0 26px}
 .tools{display:grid;gap:12px;margin-bottom:18px}
 .tools input{max-width:520px}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
-.fi{display:grid;gap:4px;text-align:left;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--paper);border-left:6px solid var(--top)}
-.fi:hover{border-color:var(--mut);border-left-color:var(--acc)}
+.fi{display:grid;gap:4px;align-content:start;text-align:left;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--paper);border-left:6px solid var(--top)}
+button.fi:hover{border-color:var(--mut);border-left-color:var(--acc)}
+.fi.oc{border-left-color:var(--acc)}
 .fn{font-size:14px;color:var(--mut);font-stretch:85%;font-weight:600}
 .fo{font-size:22px;font-weight:760;font-stretch:80%;line-height:1.1}
 .fm{color:var(--mut);font-size:15px}
 .fb{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:14px;align-items:center}
+.oc .fb{gap:8px;margin-top:10px}
 .who{background:var(--accbg);color:var(--acc);font-weight:700;padding:3px 10px;border-radius:999px}
 .fa{color:var(--bad);font-weight:700}
 .empty{color:var(--mut);padding:26px 0;margin:0}
@@ -95,15 +109,63 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 <section id="vList" class="band" aria-labelledby="lTitle">
   <div class="lhead">
     <h1 id="lTitle">Fichas de concretagem</h1>
-    <button type="button" id="novo" class="btn pri wide" style="width:auto;padding:0 26px">+ Nova ficha</button>
+    <button type="button" id="novo" class="btn pri">+ Nova ficha</button>
   </div>
-  <p id="localNote" class="note" hidden>Servidor não encontrado: as fichas estão sendo salvas só neste aparelho. Publique o app no Netlify seguindo o LEIA-ME para salvar na nuvem.</p>
+  <p id="localNote" class="note" hidden>Servidor não encontrado: os dados estão sendo salvos só neste aparelho. Publique o app no Netlify seguindo o LEIA-ME para salvar na nuvem.</p>
   <div class="tools">
-    <input id="q" type="search" placeholder="Buscar por obra, interessado, local ou nº da ficha" aria-label="Buscar fichas">
-    <div id="fResp" class="chips" role="group" aria-label="Filtrar por responsável"></div>
+    <input id="q" type="search" placeholder="Buscar por obra, cliente, local ou nº da ficha" aria-label="Buscar fichas">
+    <div id="fResp" class="chips" role="group" aria-label="Filtrar fichas"></div>
   </div>
   <div id="list" class="list"><p class="empty">Carregando fichas…</p></div>
   <p><button type="button" id="manage" class="lnk">Configurações: responsáveis, backup e acesso</button></p>
+</section>
+<section id="vObras" class="band" hidden aria-labelledby="oTitle">
+  <div class="lhead"><h1 id="oTitle">Obras</h1><button type="button" id="novaObra" class="btn pri">+ Nova obra</button></div>
+  <div class="tools"><input id="qo" type="search" placeholder="Buscar por obra, cliente, local ou responsável" aria-label="Buscar obras"></div>
+  <div id="olist" class="list"></div>
+</section>
+<style>
+.rfil{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:14px 12px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;color:var(--ink)!important;font-size:15px!important}
+.chk input{width:22px;height:22px;min-height:0;flex:none}
+.kpis{display:flex;flex-wrap:wrap;gap:10px 28px;margin:4px 0 22px}
+.kpi b{display:block;font-size:clamp(28px,4vw,38px);font-weight:780;font-stretch:80%;line-height:1;font-variant-numeric:tabular-nums}.kpi span{color:var(--mut);font-size:14px}
+.kpi.bad b{color:var(--bad)}
+.rh{font-size:22px;margin:8px 0 12px}
+.scroll{overflow-x:auto}
+.rt{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:24px;font-size:15px}
+.rt th{text-align:left;font-size:13px;font-stretch:85%;color:var(--mut);font-weight:700;padding:10px 12px;border-bottom:2px solid var(--ink);white-space:nowrap}
+.rt td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.rt tr:last-child td{border-bottom:0}.rt .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rt tr.sel td{background:var(--accbg)}.rt tr.click{cursor:pointer}.rt tr.click:hover td{background:var(--bg)}
+.rt small{display:block;color:var(--mut);font-size:13px}.rt .acts{gap:6px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:10px 12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8.5em;text-align:start}
+  .stack td::before{content:attr(data-l);float:left;width:8em;margin-left:-8.5em;color:var(--mut);font-size:13px;font-weight:650}.stack td:empty{display:none}.stack td.num{text-align:start}.stack td.acts{padding-left:0;margin-top:6px}.stack td.acts::before{display:none}}
+</style>
+<section id="vRel" class="band" hidden aria-labelledby="rTitle">
+  <div class="lhead"><h1 id="rTitle">Relatórios</h1>
+    <div class="acts"><button type="button" class="btn" id="xls">Baixar planilha (Excel)</button><button type="button" class="btn" id="zip">Baixar PDFs (ZIP)</button><button type="button" class="btn" id="bkp">Backup completo</button></div></div>
+  <div class="card rfil">
+    <div class="f w"><span class="lab" id="lrResp">Funcionário</span><div id="rResp" class="chips" role="group" aria-labelledby="lrResp"></div></div>
+    <div class="f w"><span class="lab" id="lrPer">Período</span><div id="rPer" class="chips" role="group" aria-labelledby="lrPer"></div></div>
+    <div class="f"><label for="rDe">De</label><input type="date" id="rDe"></div>
+    <div class="f"><label for="rAte">Até</label><input type="date" id="rAte"></div>
+    <div class="f"><label for="rBase">Período pela</label><select id="rBase"><option value="data">Data da concretagem</option><option value="criado">Data de cadastro</option></select></div>
+    <div class="f"><label for="rObra">Obra</label><select id="rObra"></select></div>
+    <div class="f"><label for="rCli">Cliente</label><select id="rCli"></select></div>
+    <div class="f"><label for="rQ">Busca</label><input type="search" id="rQ" placeholder="Nº, obra, local…"></div>
+    <div class="f w"><label class="chk"><input type="checkbox" id="rLix"> Mostrar a lixeira (fichas excluídas)</label></div>
+  </div>
+  <div id="rKpi" class="kpis"></div>
+  <h2 class="rh">Por funcionário</h2>
+  <div class="scroll"><table class="rt" id="rByResp"></table></div>
+  <h2 class="rh" id="rListTitle">Fichas</h2>
+  <div class="scroll"><table class="rt stack" id="rTab"></table></div>
+</section>
+<section id="vClientes" class="band" hidden aria-labelledby="clTitle">
+  <div class="lhead"><h1 id="clTitle">Clientes</h1><button type="button" id="novoCli" class="btn pri">+ Novo cliente</button></div>
+  <div class="tools"><input id="qc" type="search" placeholder="Buscar por nome, CNPJ/CPF, contato ou telefone" aria-label="Buscar clientes"></div>
+  <div id="clist" class="list"></div>
 </section>
 
 <style>
@@ -123,12 +185,15 @@ fieldset.card legend+*{clear:both}
 .f{display:flex;flex-direction:column;gap:5px}.f.w{grid-column:1/-1}
 .f>label,.f>.lab{font-size:14px;font-stretch:85%;font-weight:650;color:var(--mut);line-height:1.2}
 .in{display:flex;gap:6px}
-input,textarea{width:100%;min-height:46px;padding:9px 11px;font-size:16px;border:1px solid var(--line);border-radius:9px;background:var(--field)}
-input:hover,textarea:hover{border-color:var(--mut)}textarea{resize:vertical;min-height:64px}
+input,textarea,select{width:100%;min-height:46px;padding:9px 11px;font-size:16px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:inherit}
+input:hover,textarea:hover,select:hover{border-color:var(--mut)}textarea{resize:vertical;min-height:64px}
 input[type=time]{font-variant-numeric:tabular-nums}
 .now{flex:none;min-height:46px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:var(--paper);font-size:13px;font-weight:700;color:var(--acc)}
 .out{min-height:46px;display:flex;align-items:center;padding:0 11px;border-radius:9px;background:var(--bg);font-weight:750;font-variant-numeric:tabular-nums}
 .sub{font-size:15px;font-weight:700;margin:18px 0 0;font-stretch:85%}
+.hint2{font-size:13px;color:var(--mut);margin:0}
+.osel{background:var(--accbg);border-radius:12px;padding:12px}
+.tl{display:flex;gap:18px}.tl .lnk{min-height:34px;padding:4px 0}
 </style>
 <section id="vEdit" class="band" hidden aria-labelledby="eTitle">
   <div class="ehead">
@@ -140,9 +205,11 @@ input[type=time]{font-variant-numeric:tabular-nums}
       <a id="wa" class="btn" href="https://wa.me/" target="_blank" rel="noopener">Enviar no WhatsApp</a>
       <button type="button" id="copy" class="btn">Copiar resumo</button>
       <button type="button" id="dup" class="btn">Duplicar para nova ficha</button>
+      <button type="button" id="hist" class="btn">Histórico</button>
       <button type="button" id="del" class="btn danger">Excluir</button>
     </div>
   </div>
+  <p id="lixNote" class="note" hidden>Esta ficha está na lixeira. Ela não aparece na lista de fichas. <button type="button" class="btn sm" id="restore" style="margin-left:6px">Restaurar ficha</button></p>
   <div id="respBox" class="card resp">
     <h2>Responsável por esta ficha</h2>
     <div id="respChips" class="chips big" role="group" aria-label="Responsável pela ficha"></div>
@@ -185,22 +252,22 @@ input[type=time]{font-variant-numeric:tabular-nums}
   </section>
   <fieldset class="card"><legend>Encerramento</legend><div id="gEnc" class="fg"></div>
     <p class="sub">Termo de responsabilidade (NBR 7212)</p><div id="gTermo" class="fg" style="margin-top:10px"></div></fieldset>
+</section>
+</main>
 
 <style>
-.bbar{display:none}
-@media(max-width:700px){#vEdit{padding-bottom:96px}.bbar{display:flex;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:15;padding:10px 14px;background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -6px 18px rgba(0,0,0,.08)}.bbar .btn{flex:1}}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:12px;font-weight:600;max-width:min(92vw,520px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
-@media(max-width:700px){.toast{bottom:86px}}
+main{padding-bottom:96px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:12px;font-weight:600;max-width:min(92vw,520px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
 dialog{border:0;border-radius:16px;padding:22px;max-width:min(94vw,480px);width:100%;background:var(--paper);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(10,12,14,.55)}
-dialog h2{margin-bottom:12px}.dact{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+dialog h2{margin-bottom:14px}.dact{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+#cad{max-width:min(94vw,620px)}#cad .fg{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
 .rl{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:6px}.rl li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 4px 4px 12px;border:1px solid var(--line);border-radius:10px;font-weight:650}
 .radd{display:flex;gap:8px}
 </style>
-  <div class="bbar"><button type="button" class="btn" data-go="lista">← Fichas</button><button type="button" class="btn pri" id="addC2">+ Carga</button></div>
-</section>
-</main>
 <dialog id="dlg" aria-labelledby="dT"><h2 id="dT"></h2><div id="dB"></div><div class="dact"><button type="button" class="btn" id="dNo">Cancelar</button><button type="button" class="btn pri" id="dOk">OK</button></div></dialog>
+<dialog id="cad" aria-labelledby="cadT"><form id="cadF" novalidate><h2 id="cadT"></h2><div id="cadB" class="fg"></div><p id="cadErr" class="gerr" role="alert"></p>
+  <div class="dact"><button type="button" class="btn danger" id="cadDel" style="margin-right:auto">Excluir</button><button type="button" class="btn" id="cadNo">Cancelar</button><button type="submit" class="btn pri">Salvar</button></div></form></dialog>
 <div id="toast" class="toast" role="status" hidden></div>
 
 <script>
@@ -219,9 +286,16 @@ const dd=(a,b)=>{let d=b-a;if(d<-720)d+=1440;if(d>720)d-=1440;return d};
 const dur=m=>m<60?`${m} min`:`${Math.floor(m/60)}h${p2(m%60)}`;
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const clone=o=>JSON.parse(JSON.stringify(o));
+const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+const byNome=(a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR');
+const digits=v=>String(v||'').replace(/\D/g,'');
+function fmtTel(v){let d=digits(v);if(d.length>11&&d.startsWith('55'))d=d.slice(2);if(d.length===11)return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;if(d.length===10)return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;return String(v||'').trim()}
+const waNum=v=>{let d=digits(v);if(d.length===10||d.length===11)d='55'+d;return d};
+const dtBR=ms=>{if(!ms)return '—';const d=new Date(ms);return `${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`};
+const ymd=ms=>{if(!ms)return '';const d=new Date(ms);return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`};
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
-const OBRA=[['numero','Ficha nº','num'],['data','Data','date'],['interessado','Interessado','text','w'],['obra','Obra','text','w'],['central','Central de concreto','text'],['ref','Ref.','text'],['local','Local','text'],['peca','Peça concretada','text'],['fck','FCK (MPa)','dec'],['volPrev','Volume previsto (m³)','dec'],['cargasPrev','Nº de cargas previstas','num']];
+const OBRA=[['numero','Ficha nº','num'],['data','Data','date'],['interessado','Interessado (cliente)','text','w'],['obra','Obra','text','w'],['respObra','Responsável na obra','text'],['telObra','Telefone do responsável','tel'],['central','Central de concreto','text'],['ref','Ref.','text'],['local','Local','text'],['peca','Peça concretada','text'],['fck','FCK (MPa)','dec'],['volPrev','Volume previsto (m³)','dec'],['cargasPrev','Nº de cargas previstas','num']];
 const DOS=[['fckF','FCK (MPa)','dec'],['abatNom','Abatimento (cm)','dec'],['abatTol','Tolerância ± (cm)','dec']];
 const TRACO=[['cimento','Cimento'],['areia','Areia'],['p1','P1'],['p2','P2'],['agua','Água'],['aditivo','Aditivo']];
 const ENC=[['chegada','Chegada','time'],['saida','Saída','time'],['fiscal','Fiscal','text','w']];
@@ -234,24 +308,40 @@ const CG=[{t:'Identificação',f:[['nf','Nota fiscal nº','num'],['bt','B.T. nº
  {t:'Abatimento (mm)',f:[['sC','Central','dec'],['sCh','Chegada à obra','dec'],['sA','Após adição de água','dec']]},
  {t:'Corpos de prova',f:[['hMold','Hora da moldagem','time'],['cp','Quantidade','num'],['cpN','Numeração','text']]},
  {t:'',w:1,f:[['obs','Observações da carga','area','w']]}];
+const CF=[['nome','Nome / razão social','text','w'],['doc','CNPJ / CPF','text'],['contato','Pessoa de contato','text'],['tel','Telefone','tel'],['email','E-mail','email'],['obs','Observações','area','w']];
+const OF=[['nome','Nome da obra','text','w'],['local','Cidade / local','text'],['central','Central de concreto (padrão)','text'],['endereco','Endereço','text','w'],['respObra','Responsável na obra','text'],['telObra','Telefone do responsável','tel'],['obs','Observações','area','w']];
 const HK=['hMist','hCheg','hDi','hDt'],HN=['início da mistura','chegada à obra','início da descarga','término da descarga'];
-const ATTR={text:'type="text" autocomplete="off"',num:'type="text" inputmode="numeric" autocomplete="off"',dec:'type="text" inputmode="decimal" autocomplete="off"',time:'type="time"',date:'type="date"'};
+const ATTR={text:'type="text" autocomplete="off"',num:'type="text" inputmode="numeric" autocomplete="off"',dec:'type="text" inputmode="decimal" autocomplete="off"',time:'type="time"',date:'type="date"',tel:'type="tel" inputmode="tel" autocomplete="off"',email:'type="email" inputmode="email" autocomplete="off"'};
 
-let fichas=LS.get('cc.fichas',{})||{},resps=LS.get('cc.resps',null)||['Giovani','André','Renan'];
-let cur=null,openSet=new Set(),filt='Todos',q='',awaiting=null,ready=false;
+/* ---------- dados ---------- */
+const base=()=>({numero:'',data:today(),obraId:'',clienteId:'',interessado:'',obra:'',respObra:'',telObra:'',central:'',ref:'',local:'',peca:'',fck:'',volPrev:'',cargasPrev:'',clima:[],fckF:'',abatNom:'',abatTol:'',lanc:'',cimento:'',areia:'',p1:'',p2:'',agua:'',aditivo:'',cargas:[],chegada:'',saida:'',fiscal:'',slumpAut:'',slumpAss:'',descAss:'',resp:'',criado:Date.now(),upd:Date.now(),updBy:''});
+const baseC=()=>({nome:'',doc:'',contato:'',tel:'',email:'',obs:'',criado:Date.now(),upd:Date.now(),updBy:''});
+const baseO=()=>({nome:'',clienteId:'',local:'',central:'',endereco:'',respObra:'',telObra:'',obs:'',criado:Date.now(),upd:Date.now(),updBy:''});
+const norm=(v,id)=>{const f={...base(),...obj(v)};f.id=id;f.cargas=Array.isArray(f.cargas)?f.cargas.filter(c=>c&&typeof c==='object').map(c=>({...c})):[];f.clima=Array.isArray(f.clima)?f.clima.map(String):[];return f};
+const normC=(v,id)=>({...baseC(),...obj(v),id});
+const normO=(v,id)=>({...baseO(),...obj(v),id});
+const NORM={fichas:norm,clientes:normC,obras:normO};
+const loadMap=(k,fn)=>{const m=obj(LS.get(k,{}));const o={};for(const id in m)o[id]=fn(m[id],id);return o};
+const fichas=loadMap('cc.fichas',norm),clientes=loadMap('cc.clientes',normC),obras=loadMap('cc.obras',normO);
+const col=k=>k==='clientes'?clientes:k==='obras'?obras:fichas;
+const K=(kind,id)=>kind+':'+id;
+const SPLIT=k=>{const i=k.indexOf(':');return i<0?['fichas',k]:[k.slice(0,i),k.slice(i+1)]};
+const mig=a=>new Set((Array.isArray(a)?a:[]).map(k=>String(k).includes(':')?String(k):'fichas:'+k));
+let resps=LS.get('cc.resps',null)||['Giovani','André','Renan'];
+let cur=null,openSet=new Set(),filt='Todos',fObra='',q='',awaiting=null,ready=false;
 let key=LS.get('cc.key',''),mode='cloud',net=true,sync=LS.get('cc.sync',{since:0,etag:''})||{since:0,etag:''};
-if(!Object.keys(fichas).length)sync={since:0,etag:''};
-let pend=new Set(LS.get('cc.pend',[])),dels=new Set(LS.get('cc.dels',[])),need=new Set(),tSave=null,working=false,writing=null,pulling=false;
-const vList=$('#vList'),vEdit=$('#vEdit'),vGate=$('#vGate');
+if(!Object.keys(fichas).length&&!Object.keys(obras).length)sync={since:0,etag:''};
+let awaitTry='';let rf={resp:'Todos',per:'tudo',de:'',ate:'',base:'data',obra:'',cli:'',q:'',lix:false},backTo='lista',hq=Array.isArray(LS.get('cc.hq',[]))?LS.get('cc.hq',[]):[];const lastLog={};
+const eu=()=>LS.get('cc.eu','')||LS.get('cc.last','');
+let pend=mig(LS.get('cc.pend',[])),dels=mig(LS.get('cc.dels',[])),need=new Set(),tSave=null,working=false,writing=null,pulling=false;
+const vList=$('#vList'),vObras=$('#vObras'),vClientes=$('#vClientes'),vRel=$('#vRel'),vEdit=$('#vEdit'),vGate=$('#vGate');
+const VIEWS={lista:vList,obras:vObras,clientes:vClientes,relatorios:vRel};
 
-const base=()=>({numero:'',data:today(),interessado:'',obra:'',central:'',ref:'',local:'',peca:'',fck:'',volPrev:'',cargasPrev:'',clima:[],fckF:'',abatNom:'',abatTol:'',lanc:'',cimento:'',areia:'',p1:'',p2:'',agua:'',aditivo:'',cargas:[],chegada:'',saida:'',fiscal:'',slumpAut:'',slumpAss:'',descAss:'',resp:'',criado:Date.now(),upd:Date.now(),updBy:''});
-const newId=()=>'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const nextNum=obra=>{let m=0;Object.values(fichas).forEach(f=>{if(obra&&f.obra!==obra)return;const x=parseInt(f.numero,10);if(x>m)m=x});return p2(m+1)};
-const norm=(v,id)=>{const f={...base(),...(v&&typeof v==='object'?v:{})};f.id=id;f.cargas=Array.isArray(f.cargas)?f.cargas.filter(c=>c&&typeof c==='object').map(c=>({...c})):[];f.clima=Array.isArray(f.clima)?f.clima.map(String):[];return f};
-const body=f=>{const o=clone(f);delete o.id;delete o._new;delete o._srv;return o};
-const cacheLocal=()=>{const o={};for(const k in fichas)if(!fichas[k]._new)o[k]=fichas[k];LS.set('cc.fichas',o)};
+const newId=(p='f')=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const nextNum=(obra,except)=>{let m=0;Object.values(fichas).forEach(f=>{if(f.id===except||(obra&&f.obra!==obra))return;const x=parseInt(f.numero,10);if(x>m)m=x});return p2(m+1)};
+const body=f=>{const o=clone(f);delete o.id;delete o._new;delete o._srv;delete o._numAuto;return o};
+const cacheLocal=()=>{const o={};for(const k in fichas)if(!fichas[k]._new)o[k]=fichas[k];LS.set('cc.fichas',o);LS.set('cc.clientes',clientes);LS.set('cc.obras',obras)};
 const savePend=()=>{LS.set('cc.pend',[...pend]);LS.set('cc.dels',[...dels])};
-for(const k in fichas)fichas[k]=norm(fichas[k],k);
 
 /* ---------- campos ---------- */
 function field([k,l,t,w],v,i){
@@ -259,10 +349,11 @@ function field([k,l,t,w],v,i){
   if(t==='out')return `<div class="f"><span class="lab">${l}</span><output class="out" data-o="${k}">–</output></div>`;
   const ctl=t==='area'?`<textarea id="${id}" ${da} rows="2">${esc(v)}</textarea>`:`<input id="${id}" ${da} ${ATTR[t]} value="${esc(v)}">`;
   const now=t==='time'?`<button type="button" class="now" data-now="${id}" aria-label="Hora atual em ${l}">Agora</button>`:'';
-  return `<div class="f ${w?'w':''}"><label for="${id}">${l}</label><div class="in">${ctl}${now}</div></div>`;
+  const tl=i==null&&k==='telObra'?'<div class="tl" id="telLinks" hidden><a class="lnk" id="telCall" href="#">Ligar</a><a class="lnk" id="telWa" href="#" target="_blank" rel="noopener">WhatsApp</a></div>':'';
+  return `<div class="f ${w?'w':''}"><label for="${id}">${l}</label><div class="in">${ctl}${now}</div>${tl}</div>`;
 }
 const chipField=(g,l,o)=>`<div class="f w"><span class="lab" id="l_${g}">${l}</span><div class="chips" role="group" aria-labelledby="l_${g}">${o.map(v=>`<button type="button" class="chip" data-g="${g}" data-v="${esc(v)}" aria-pressed="false">${esc(v)}</button>`).join('')}</div></div>`;
-$('#gObra').innerHTML=OBRA.map(f=>field(f,'')).join('')+chipField('clima','Clima',CLIMA);
+$('#gObra').innerHTML=`<div class="f w osel"><label for="h_obraSel">Obra cadastrada</label><div class="in"><select id="h_obraSel"></select><button type="button" class="now" id="newObraF">+ Nova obra</button></div><p class="hint2">Ao escolher a obra, o cliente, o local e o responsável na obra são preenchidos sozinhos.</p></div>`+OBRA.map(f=>field(f,'')).join('')+chipField('clima','Clima',CLIMA);
 $('#gDos').innerHTML=DOS.map(f=>field(f,'')).join('')+chipField('lanc','Lançamento',LANC);
 $('#gTraco').innerHTML=TRACO.map(([k,l])=>field([k,l,'dec'],'')).join('');
 $('#gEnc').innerHTML=ENC.map(f=>field(f,'')).join('');
@@ -284,25 +375,54 @@ function check(c,f,r){
 }
 function calc(f){let acum=0;const r=rng(f);return (f.cargas||[]).map(c=>{const v=n(c.vol);if(v!=null)acum+=v;const a=n(c.aC),b=n(c.aO);return {acum:v!=null?acum:null,acumAll:acum,aT:a!=null||b!=null?(a??0)+(b??0):null,...check(c,f,r)}})}
 
-/* ---------- lista ---------- */
+/* ---------- listas ---------- */
 function renderList(){
   const qq=q.trim().toLowerCase();
   if(filt!=='Todos'&&!resps.includes(filt))filt='Todos';
-  $('#fResp').innerHTML=['Todos',...resps].map(r=>`<button type="button" class="chip" data-f="${esc(r)}" aria-pressed="${filt===r}">${esc(r)}</button>`).join('');
-  const all=Object.values(fichas).filter(f=>!f._new);
-  const arr=all.filter(f=>(filt==='Todos'||f.resp===filt)&&(!qq||[f.obra,f.interessado,f.local,f.numero,f.central,f.resp].join(' ').toLowerCase().includes(qq)))
+  const fo=fObra?`<button type="button" class="chip" data-fo="" aria-pressed="true" aria-label="Tirar filtro de obra">Obra: ${esc(obras[fObra]?.nome||'removida')} ×</button>`:'';
+  $('#fResp').innerHTML=fo+['Todos',...resps].map(r=>`<button type="button" class="chip" data-f="${esc(r)}" aria-pressed="${filt===r}">${esc(r)}</button>`).join('');
+  const all=Object.values(fichas).filter(f=>!f._new&&!f.excluida);
+  const arr=all.filter(f=>(filt==='Todos'||f.resp===filt)&&(!fObra||f.obraId===fObra)&&(!qq||[f.obra,f.interessado,f.local,f.numero,f.central,f.resp,f.respObra].join(' ').toLowerCase().includes(qq)))
     .sort((a,b)=>String(b.data||'').localeCompare(String(a.data||''))||(n(b.numero)??0)-(n(a.numero)??0));
   $('#list').innerHTML=arr.length?arr.map(f=>{const R=calc(f),tot=R.length?R[R.length-1].acumAll:0,al=R.reduce((s,x)=>s+x.al.length,0);
     return `<button type="button" class="fi" data-open="${esc(f.id)}"><span class="fn">Ficha ${esc(f.numero||'—')} · ${esc(dataBR(f.data)||'sem data')}</span><span class="fo">${esc(f.obra||'Obra sem nome')}</span><span class="fm">${esc([f.interessado,f.local].filter(Boolean).join(' · ')||'—')}</span><span class="fb"><span class="who">${esc(f.resp||'Sem responsável')}</span><span>${f.cargas.length} ${f.cargas.length===1?'carga':'cargas'} · ${fmt(tot)} m³</span>${al?`<span class="fa">${al} ${al===1?'alerta':'alertas'}</span>`:''}</span></button>`}).join('')
     :`<p class="empty">${all.length?'Nenhuma ficha encontrada com esse filtro.':(ready||mode==='local'||!net?'Nenhuma ficha ainda. Toque em “Nova ficha” para começar.':'Carregando fichas…')}</p>`;
 }
+function renderObras(){
+  const qq=$('#qo').value.trim().toLowerCase(),cnt={};
+  Object.values(fichas).forEach(f=>{if(f.obraId&&!f._new&&!f.excluida)cnt[f.obraId]=(cnt[f.obraId]||0)+1});
+  const all=Object.values(obras),arr=all.filter(o=>!qq||[o.nome,clientes[o.clienteId]?.nome,o.local,o.endereco,o.respObra].join(' ').toLowerCase().includes(qq)).sort(byNome);
+  $('#olist').innerHTML=arr.length?arr.map(o=>{const c=clientes[o.clienteId],k=cnt[o.id]||0;
+    return `<div class="fi oc"><span class="fn">${esc(c?.nome||'Sem cliente')}</span><span class="fo">${esc(o.nome||'Obra sem nome')}</span><span class="fm">${esc([o.local,o.endereco].filter(Boolean).join(' · ')||'Sem endereço')}</span>${o.respObra||o.telObra?`<span class="fm">Responsável: ${esc(o.respObra||'—')}${o.telObra?' · '+esc(o.telObra):''}</span>`:''}<div class="fb"><button type="button" class="btn sm pri" data-nf="${esc(o.id)}">+ Ficha</button><button type="button" class="btn sm" data-eo="${esc(o.id)}">Editar</button>${k?`<button type="button" class="btn sm" data-vf="${esc(o.id)}">Ver ${k} ${k===1?'ficha':'fichas'}</button>`:''}</div></div>`}).join('')
+    :`<p class="empty">${all.length?'Nenhuma obra encontrada.':'Nenhuma obra cadastrada. Toque em “Nova obra” para começar.'}</p>`;
+}
+function renderClientes(){
+  const qq=$('#qc').value.trim().toLowerCase(),oc={};
+  Object.values(obras).forEach(o=>{if(o.clienteId)oc[o.clienteId]=(oc[o.clienteId]||0)+1});
+  const all=Object.values(clientes),arr=all.filter(c=>!qq||[c.nome,c.doc,c.contato,c.tel,c.email].join(' ').toLowerCase().includes(qq)).sort(byNome);
+  $('#clist').innerHTML=arr.length?arr.map(c=>{const k=oc[c.id]||0;
+    return `<div class="fi oc"><span class="fn">${esc(c.doc||'Cliente')}</span><span class="fo">${esc(c.nome||'Sem nome')}</span><span class="fm">${esc([c.contato,c.tel,c.email].filter(Boolean).join(' · ')||'Sem contato')}</span><div class="fb"><button type="button" class="btn sm pri" data-no="${esc(c.id)}">+ Obra</button><button type="button" class="btn sm" data-ec="${esc(c.id)}">Editar</button>${k?`<button type="button" class="btn sm" data-vo="${esc(c.id)}">Ver ${k} ${k===1?'obra':'obras'}</button>`:''}</div></div>`}).join('')
+    :`<p class="empty">${all.length?'Nenhum cliente encontrado.':'Nenhum cliente cadastrado. Toque em “Novo cliente” para começar.'}</p>`;
+}
+const RENDER={lista:renderList,obras:renderObras,clientes:renderClientes,relatorios:()=>renderRel()};
+function renderVisible(){if(!vList.hidden)renderList();if(!vObras.hidden)renderObras();if(!vClientes.hidden)renderClientes();if(!vRel.hidden)renderRel();if(cur)renderObraSel()}
 
 /* ---------- editor ---------- */
 function title(){$('#eTitle').textContent=`Ficha ${cur.numero||'—'}${cur.obra?' · '+cur.obra:''}`}
-function meta(){const d=new Date(cur.upd||Date.now());$('#eMeta').textContent=cur._new?'Ficha nova: começa a salvar assim que você preencher algo.':`Data da concretagem: ${dataBR(cur.data)||'—'} · Última alteração ${p2(d.getDate())}/${p2(d.getMonth()+1)} às ${p2(d.getHours())}:${p2(d.getMinutes())}${cur.updBy?' por '+cur.updBy:''}`}
+function meta(){$('#eMeta').textContent=cur._new?'Ficha nova: começa a salvar assim que você preencher algo.':`Cadastrada em ${dtBR(cur.criado)}${cur.criadoPor?' por '+cur.criadoPor:''} · Última alteração ${dtBR(cur.upd)}${cur.updBy?' por '+cur.updBy:''}`;$('#lixNote').hidden=!cur.excluida}
 function renderResp(){const list=[...resps];if(cur.resp&&!list.includes(cur.resp))list.push(cur.resp);$('#respChips').innerHTML=list.map(r=>`<button type="button" class="chip" data-g="resp" data-v="${esc(r)}" aria-pressed="${cur.resp===r}">${esc(r)}</button>`).join('')}
 function syncChips(){$$('.chip[data-g]',vEdit).forEach(b=>{const g=b.dataset.g,v=b.dataset.v;b.setAttribute('aria-pressed',g==='clima'?cur.clima.includes(v):g==='lanc'?cur.lanc===v:cur.resp===v)});$('#respBox').classList.toggle('need',!cur.resp)}
-function fillEditor(){$$('[data-k]',vEdit).forEach(el=>{el.value=String(cur[el.dataset.k]??'')});renderResp();syncChips();renderCargas();title();meta();}
+function renderObraSel(){
+  const s=$('#h_obraSel'),arr=Object.values(obras).sort(byNome);
+  let h='<option value="">— Escolha uma obra cadastrada —</option>'+arr.map(o=>`<option value="${esc(o.id)}">${esc(o.nome||'Obra sem nome')}${clientes[o.clienteId]?' · '+esc(clientes[o.clienteId].nome):''}</option>`).join('');
+  if(cur.obraId&&!obras[cur.obraId])h+=`<option value="${esc(cur.obraId)}">${esc(cur.obra||'Obra')} (fora do cadastro)</option>`;
+  if(document.activeElement===s)return;s.innerHTML=h;s.value=cur.obraId||'';
+}
+function telLinks(){const d=digits(cur?.telObra),ok=d.length>=10;$('#telLinks').hidden=!ok;if(ok){$('#telCall').href='tel:+'+waNum(d);$('#telWa').href='https://wa.me/'+waNum(d)}}
+function fillFields(){$$('[data-k]',vEdit).forEach(el=>{el.value=String(cur[el.dataset.k]??'')});telLinks()}
+function fillEditor(){fillFields();renderObraSel();renderResp();syncChips();renderCargas();title();meta()}
+function applyObra(f,o){const c=clientes[o.clienteId],pv=obras[f.obraId];f.obraId=o.id;f.clienteId=o.clienteId||'';f.obra=o.nome||'';f.interessado=c?.nome||'';
+  ['local','central'].forEach(k=>{if(o[k]||(pv&&f[k]===pv[k]))f[k]=o[k]||''});f.respObra=o.respObra||'';f.telObra=o.telObra||'';if(f._numAuto)f.numero=nextNum(f.obra,f.id)}
 function cardHtml(c,i){
   return `<details class="carga" data-i="${i}" ${openSet.has(i)?'open':''}><summary><span class="cn">${i+1}</span><span class="cs" data-o="head"></span><span class="ct" data-o="time"></span><span class="flag" data-o="flag" hidden></span></summary><div class="cb"><div class="alerts" data-o="alerts"></div><div class="groups">${CG.map(g=>`<fieldset class="g ${g.w?'gw':''}">${g.t?`<legend>${g.t}</legend>`:''}<div class="gf ${g.f[0][2]==='time'?'gt':''}">${g.f.map(f=>field(f,c[f[0]],i)).join('')}</div></fieldset>`).join('')}</div><div class="cact"><button type="button" class="btn danger sm" data-rm="${i}">Remover carga ${i+1}</button></div></div></details>`;
 }
@@ -324,9 +444,11 @@ function refreshAll(){
 const SY={load:['Conectando…',''],ok:['Tudo salvo','ok'],saving:['Salvando…',''],local:['Salvo só neste aparelho','warn'],off:['Sem internet · salvo no aparelho','warn'],err:['Alterações pendentes','warn']};
 function setSync(s){const e=$('#sync');e.textContent=SY[s][0];e.className='sync '+SY[s][1];$('#localNote').hidden=mode!=='local'}
 function updateSync(){if(mode==='local')return setSync('local');if(!net)return setSync('off');if(working||need.size||tSave)return setSync('saving');if(pend.size||dels.size)return setSync('err');setSync(ready?'ok':'load')}
-function touch(){if(!cur)return;delete cur._new;cur.upd=Date.now();cur.updBy=cur.resp||'';fichas[cur.id]=cur;need.add(cur.id);setSync('saving');clearTimeout(tSave);tSave=setTimeout(flush,700);meta()}
+function touch(){if(!cur)return;const nw=!!cur._new;delete cur._new;if(nw){cur.criado=Date.now();cur.criadoPor=eu()||cur.resp||''}logHist(cur.id,nw?'criou':'alterou');cur.upd=Date.now();cur.updBy=eu()||cur.resp||'';fichas[cur.id]=cur;need.add(K('fichas',cur.id));setSync('saving');clearTimeout(tSave);tSave=setTimeout(flush,700);meta()}
+function saveItem(kind,x){x.upd=Date.now();x.updBy=eu();col(kind)[x.id]=x;need.add(K(kind,x.id));cacheLocal();renderVisible();flush()}
+function removeItem(kind,id){const k=K(kind,id),M=col(kind);need.delete(k);pend.delete(k);if(M[id]&&!M[id]._new)dels.add(k);delete M[id];savePend();cacheLocal();renderVisible();flush()}
 const flushNow=()=>{if(tSave){clearTimeout(tSave);tSave=null}flush()};
-const isDirty=()=>!!cur&&(tSave!==null||need.has(cur.id)||pend.has(cur.id)||writing===cur.id);
+const isDirty=()=>{if(!cur)return false;const k=K('fichas',cur.id);return tSave!==null||need.has(k)||pend.has(k)||writing===k};
 async function api(path,o={}){
   let r;
   try{r=await fetch('/api'+path,{method:o.method||'GET',body:o.body?JSON.stringify(o.body):undefined,headers:{'content-type':'application/json','x-app-key':key,...(o.headers||{})},cache:'no-store'})}
@@ -345,69 +467,115 @@ async function pull(){
   catch(e){onErr(e)}
   pulling=false;if(net&&mode==='cloud'&&vGate.hidden)await flush();updateSync();if(awaiting)route();
 }
+function mergeKind(kind,ids,items){
+  const M=col(kind);
+  if(Array.isArray(ids)){const S=new Set(ids);
+    for(const id of Object.keys(M)){const x=M[id],k=K(kind,id);if(x._new||!x._srv||pend.has(k)||need.has(k)||S.has(id))continue;
+      delete M[id];if(kind==='fichas'&&cur&&cur.id===id){cur=null;toast('Essa ficha foi excluída em outro aparelho.');go('lista')}}}
+  (Array.isArray(items)?items:[]).forEach(v=>{if(!v||typeof v!=='object'||typeof v.id!=='string'||dels.has(K(kind,v.id)))return;
+    const x=NORM[kind](v,v.id),loc=M[x.id],k=K(kind,x.id);
+    if(loc&&(pend.has(k)||need.has(k)||(kind==='fichas'&&cur&&cur.id===x.id&&isDirty())))return;
+    if(!loc||(loc._srv||0)<(x._srv||0)){M[x.id]=x;if(kind==='fichas'&&cur&&cur.id===x.id){cur=x;fillEditor()}}});
+}
 function merge(d){
-  const ids=new Set(Array.isArray(d.ids)?d.ids:[]);
-  for(const id of Object.keys(fichas)){const f=fichas[id];if(f._new||!f._srv||pend.has(id)||need.has(id))continue;
-    if(!ids.has(id)){delete fichas[id];if(cur&&cur.id===id){cur=null;toast('Essa ficha foi excluída em outro aparelho.');go('lista')}}}
-  (Array.isArray(d.fichas)?d.fichas:[]).forEach(v=>{if(!v||typeof v!=='object'||typeof v.id!=='string'||dels.has(v.id))return;
-    const f=norm(v,v.id),loc=fichas[f.id];f._srv=v._srv;
-    if(loc&&(pend.has(f.id)||need.has(f.id)||(cur&&cur.id===f.id&&isDirty())))return;
-    if(!loc||(loc._srv||0)<(f._srv||0)){fichas[f.id]=f;if(cur&&cur.id===f.id){cur=f;fillEditor()}}});
+  mergeKind('fichas',d.ids,d.fichas);mergeKind('clientes',d.cids,d.clientes);mergeKind('obras',d.oids,d.obras);
   const r=d.config?.responsaveis;
   if(Array.isArray(r)&&r.length){const nr=r.map(String).filter(Boolean);if(JSON.stringify(nr)!==JSON.stringify(resps)){resps=nr;LS.set('cc.resps',resps);if(cur){renderResp();syncChips()}}}
-  sync={since:d.now||0,etag:d.etag||''};LS.set('cc.sync',sync);cacheLocal();if(!vList.hidden)renderList();
+  sync={since:d.now||0,etag:d.etag||''};LS.set('cc.sync',sync);cacheLocal();renderVisible();
 }
-function conflict(loc,srv){
-  const s=norm(srv,loc.id),cp={...clone(loc),id:newId(),numero:String(loc.numero||'')+' (cópia)'};s._srv=srv._srv;delete cp._srv;delete cp._new;
-  fichas[cp.id]=cp;need.add(cp.id);fichas[s.id]=s;pend.delete(s.id);
+function conflict(kind,loc,srv){
+  const s=NORM[kind](srv,loc.id);col(kind)[s.id]=s;pend.delete(K(kind,s.id));
+  if(kind!=='fichas'){toast(`O cadastro “${s.nome||''}” foi alterado em outro aparelho. Ficou valendo a versão mais recente.`);renderVisible();return}
+  const cp={...clone(loc),id:newId(),numero:String(loc.numero||'')+' (cópia)'};delete cp._srv;delete cp._new;fichas[cp.id]=cp;need.add(K('fichas',cp.id));logHist(cp.id,'criou',`cópia por alteração simultânea da ficha ${loc.numero||''}`);
   if(cur&&cur.id===s.id){cur=s;fillEditor()}
   toast(`A ficha ${loc.numero||''} foi alterada em outro aparelho. Suas alterações foram guardadas como “Ficha ${cp.numero}”.`);
 }
-function gone(id){delete fichas[id];pend.delete(id);if(cur&&cur.id===id){cur=null;go('lista')}toast('Essa ficha foi excluída por outra pessoa.')}
+function gone(kind,id){delete col(kind)[id];pend.delete(K(kind,id));if(kind==='fichas'&&cur&&cur.id===id){cur=null;go('lista')}toast(kind==='fichas'?'Essa ficha foi excluída por outra pessoa.':'Esse cadastro foi excluído por outra pessoa.');renderVisible()}
 async function flush(){
   tSave=null;cacheLocal();if(working)return;
-  if(mode==='local'||!key||!vGate.hidden){need.forEach(id=>pend.add(id));need.clear();savePend();updateSync();return}
+  if(mode==='local'||!key||!vGate.hidden){need.forEach(k=>pend.add(k));need.clear();savePend();updateSync();return}
   working=true;let stop=false;
-  for(const id of [...dels]){try{const {s}=await api('/fichas/'+encodeURIComponent(id),{method:'DELETE'});if(s===200||s===404)dels.delete(id)}catch(e){onErr(e);stop=true;break}}
-  pend.forEach(id=>need.add(id));
+  for(const k of [...dels]){const [kind,id]=SPLIT(k);try{const {s}=await api(`/${kind}/${encodeURIComponent(id)}`,{method:'DELETE'});if(s===200||s===404)dels.delete(k)}catch(e){onErr(e);stop=true;break}}
+  pend.forEach(k=>need.add(k));
   while(!stop&&need.size){
-    const id=need.values().next().value;need.delete(id);const f=fichas[id];if(!f||f._new){pend.delete(id);continue}
-    writing=id;setSync('saving');
-    try{const {s,d}=await api('/fichas/'+encodeURIComponent(id),{method:'PUT',body:{ficha:body(f),base:f._srv||0}});
-      if(s===200){f._srv=d.srv;pend.delete(id)}
-      else if(s===409&&d.ficha)conflict(f,d.ficha);
-      else if(s===410)gone(id);
-      else{pend.add(id);toast(d.error||'Não foi possível salvar a ficha.');stop=true}}
-    catch(e){pend.add(id);onErr(e);stop=true}
+    const k=need.values().next().value;need.delete(k);const [kind,id]=SPLIT(k),x=col(kind)[id];if(!x||x._new){pend.delete(k);continue}
+    writing=k;setSync('saving');
+    try{const {s,d}=await api(`/${kind}/${encodeURIComponent(id)}`,{method:'PUT',body:{item:body(x),base:x._srv||0}});
+      if(s===200){x._srv=d.srv;pend.delete(k)}
+      else if(s===409&&(d.item||d.ficha))conflict(kind,x,d.item||d.ficha);
+      else if(s===410)gone(kind,id);
+      else{pend.add(k);toast(d.error||'Não foi possível salvar.');stop=true}}
+    catch(e){pend.add(k);onErr(e);stop=true}
     writing=null;
   }
-  if(stop){need.forEach(id=>pend.add(id));need.clear()}
-  savePend();cacheLocal();working=false;updateSync();
+  if(stop){need.forEach(k=>pend.add(k));need.clear()}
+  savePend();cacheLocal();if(!stop)await flushHist();working=false;updateSync();
+  if(!stop&&need.size&&!tSave)flush();
 }
+function logHist(id,a,nota){const t=Date.now();if(a==='alterou'){if(lastLog[id]&&t-lastLog[id]<300000)return;lastLog[id]=t}if(a==='criou')lastLog[id]=t;hq.push({id,a,por:eu(),t,...(nota?{nota}:{})});if(hq.length>500)hq=hq.slice(-500);LS.set('cc.hq',hq)}
+async function flushHist(){while(hq.length&&mode==='cloud'&&key&&net){const h=hq[0];try{const {s}=await api('/hist/'+encodeURIComponent(h.id),{method:'POST',body:h});if(s===200||s===400)hq.shift();else break}catch(e){break}}LS.set('cc.hq',hq)}
 async function saveResps(){LS.set('cc.resps',resps);renderList();if(cur){renderResp();syncChips()}
   if(mode==='cloud'&&key){try{const {s,d}=await api('/config',{method:'PUT',body:{responsaveis:resps}});if(s!==200)toast(d.error||'Não foi possível salvar a lista.')}catch(e){if(e.code==='net')toast('Sem internet: a lista foi salva só neste aparelho.');else onErr(e)}}}
-function gate(msg){vGate.hidden=false;vList.hidden=true;vEdit.hidden=true;$('#gErr').textContent=msg||'';setTimeout(()=>$('#gKey').focus(),60)}
+function hideAll(){vList.hidden=vObras.hidden=vClientes.hidden=vRel.hidden=vEdit.hidden=true}
+function gate(msg){hideAll();vGate.hidden=false;document.body.classList.remove('editing');document.body.classList.add('gated');$('#gErr').textContent=msg||'';setTimeout(()=>$('#gKey').focus(),60)}
 
 /* ---------- navegação ---------- */
-function showList(){if(cur){flushNow();if(cur._new)delete fichas[cur.id]}cur=null;vEdit.hidden=true;vList.hidden=false;renderList()}
-function openFicha(id){if(cur&&cur.id!==id){flushNow();if(cur._new)delete fichas[cur.id]}cur=fichas[id];setTimeout(()=>libs().catch(()=>{}),1500);openSet=new Set(cur.cargas.length?[cur.cargas.length-1]:[]);fillEditor();vList.hidden=true;vEdit.hidden=false;window.scrollTo(0,0)}
+function setTab(t){$$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'))}
+function leaveFicha(){if(cur){flushNow();if(cur._new)delete fichas[cur.id]}cur=null}
+function showView(name){leaveFicha();backTo=name;document.body.classList.remove('editing');hideAll();VIEWS[name].hidden=false;setTab(name);RENDER[name]()}
+function openFicha(id){if(cur&&cur.id!==id)leaveFicha();cur=fichas[id];const bl=backTo==='relatorios'?'← Relatórios':'← Fichas';$('#back').textContent=bl;$('#hBack').textContent=bl;setTimeout(()=>libs().catch(()=>{}),1500);openSet=new Set(cur.cargas.length?[cur.cargas.length-1]:[]);fillEditor();hideAll();vEdit.hidden=false;setTab(backTo==='relatorios'?'relatorios':'lista');document.body.classList.add('editing');window.scrollTo(0,0)}
 function route(){
   if(!vGate.hidden)return;
   const h=decodeURIComponent(location.hash.slice(1));awaiting=null;
   if(h.startsWith('f-')){const id=h.slice(2);if(fichas[id]){if(!cur||cur.id!==id||vEdit.hidden)openFicha(id);return}
-    if(!ready&&mode==='cloud'&&net){awaiting=id;vEdit.hidden=true;vList.hidden=false;$('#list').innerHTML='<p class="empty">Abrindo ficha…</p>';return}
+    if(mode==='cloud'&&net&&awaitTry!==id){awaiting=id;awaitTry=id;hideAll();vList.hidden=false;setTab('lista');$('#list').innerHTML='<p class="empty">Abrindo ficha…</p>';if(ready)pull();return}
     toast('Essa ficha não foi encontrada.');history.replaceState(null,'','#lista')}
-  showList();
+  showView(VIEWS[h]?h:'lista');
 }
 window.addEventListener('hashchange',route);
 const go=h=>{if(location.hash==='#'+h)route();else location.hash=h};
 
+/* ---------- cadastros ---------- */
+let cadSave=null,cadDelete=null;
+function cf([k,l,t,w],v){const id='x_'+k,ctl=t==='area'?`<textarea id="${id}" rows="2">${esc(v)}</textarea>`:`<input id="${id}" ${ATTR[t]} value="${esc(v)}">`;return `<div class="f ${w?'w':''}"><label for="${id}">${l}</label>${ctl}</div>`}
+const xv=k=>($('#x_'+k)?.value||'').trim();
+function openCad(t,html,onSave,onDelete){$('#cadT').textContent=t;$('#cadB').innerHTML=html;$('#cadErr').textContent='';$('#cadDel').hidden=!onDelete;cadSave=onSave;cadDelete=onDelete;$('#cad').showModal();setTimeout(()=>$('#x_nome')?.focus(),60)}
+function editCliente(id,after){
+  const c=id?clientes[id]:null,v=c||baseC();
+  openCad(c?'Editar cliente':'Novo cliente',CF.map(f=>cf(f,v[f[0]])).join(''),
+    ()=>{if(!xv('nome'))return 'Informe o nome do cliente.';
+      const old=id?clientes[id]:null,x=old?{...old}:{...baseC(),id:newId('c')};CF.forEach(([k])=>x[k]=xv(k));saveItem('clientes',x);
+      toast(old?'Cliente atualizado.':'Cliente cadastrado.');after?.(x.id)},
+    c?async()=>{const k=Object.values(obras).filter(o=>o.clienteId===c.id).length;
+      if(k){$('#cadErr').textContent=`Este cliente tem ${k} ${k===1?'obra':'obras'}. Exclua as obras ou troque o cliente delas antes.`;return false}
+      if(!await ask(`Excluir o cliente ${c.nome}?`,'<p>O cadastro será apagado para todos. As fichas já feitas não mudam.</p>','Excluir',true))return false;
+      removeItem('clientes',c.id);toast('Cliente excluído.');return true}:null);
+}
+function editObra(id,preCli,after){
+  const o=id?obras[id]:null,v=o||{...baseO(),clienteId:preCli||''},cl=Object.values(clientes).sort(byNome),sel=cl.length?(v.clienteId||''):'__new';
+  const cli=`<div class="f w"><label for="x_clienteId">Cliente</label><select id="x_clienteId"><option value="">— Escolha o cliente —</option>${cl.map(c=>`<option value="${esc(c.id)}"${c.id===sel?' selected':''}>${esc(c.nome||'Sem nome')}</option>`).join('')}<option value="__new"${sel==='__new'?' selected':''}>+ Cadastrar novo cliente…</option></select></div><div class="f w" id="x_newCliBox"${sel==='__new'?'':' hidden'}><label for="x_newCli">Nome do novo cliente</label><input id="x_newCli" type="text" autocomplete="off"></div>`;
+  openCad(o?'Editar obra':'Nova obra',cf(OF[0],v.nome)+cli+OF.slice(1).map(f=>cf(f,v[f[0]])).join(''),
+    ()=>{if(!xv('nome'))return 'Informe o nome da obra.';let cid=$('#x_clienteId').value;
+      if(cid==='__new'){const cn=xv('newCli');if(!cn)return 'Informe o nome do novo cliente.';const c={...baseC(),id:newId('c'),nome:cn};saveItem('clientes',c);cid=c.id}
+      else if(!cid)return 'Escolha o cliente desta obra.';
+      const old=id?obras[id]:null,x=old?{...old}:{...baseO(),id:newId('o')};OF.forEach(([k])=>x[k]=xv(k));x.clienteId=cid;saveItem('obras',x);
+      toast(old?'Obra atualizada.':'Obra cadastrada.');after?.(x.id)},
+    o?async()=>{if(!await ask(`Excluir a obra ${o.nome}?`,'<p>O cadastro será apagado para todos. As fichas já feitas continuam com os dados da obra.</p>','Excluir',true))return false;
+      removeItem('obras',o.id);toast('Obra excluída.');return true}:null);
+}
+$('#cadF').addEventListener('submit',e=>{e.preventDefault();if(!cadSave)return;const err=cadSave();if(err){$('#cadErr').textContent=err;return}$('#cad').close()});
+$('#cadF').addEventListener('change',e=>{const t=e.target;if(t.type==='tel')t.value=fmtTel(t.value);if(t.id==='x_clienteId'){$('#x_newCliBox').hidden=t.value!=='__new';if(t.value==='__new')$('#x_newCli').focus()}});
+$('#cadNo').onclick=()=>$('#cad').close();
+$('#cadDel').onclick=async()=>{if(cadDelete&&await cadDelete())$('#cad').close()};
+
 /* ---------- ações ---------- */
-function newFicha(dupOf){
-  const f={...base(),id:newId(),_new:true,resp:LS.get('cc.last','')};
-  if(dupOf){['interessado','obra','central','ref','local','fck','fckF','abatNom','abatTol','lanc','cimento','areia','p1','p2','agua','aditivo','fiscal','resp'].forEach(k=>f[k]=clone(dupOf[k]??''));delete f._new}
-  f.numero=nextNum(f.obra);if(!f.fiscal&&f.resp)f.fiscal=f.resp;
-  fichas[f.id]=f;if(dupOf){need.add(f.id);flush()}go('f-'+f.id);
+function newFicha(dupOf,obraId){
+  const f={...base(),id:newId(),_new:true,_numAuto:true,resp:LS.get('cc.last','')};
+  if(dupOf){['obraId','clienteId','interessado','obra','respObra','telObra','central','ref','local','fck','fckF','abatNom','abatTol','lanc','cimento','areia','p1','p2','agua','aditivo','fiscal','resp'].forEach(k=>f[k]=clone(dupOf[k]??''));delete f._new}
+  if(obraId&&obras[obraId])applyObra(f,obras[obraId]);
+  f.numero=nextNum(f.obra,f.id);if(!f.fiscal&&f.resp)f.fiscal=f.resp;
+  if(dupOf){f.criadoPor=eu()||f.resp;f.updBy=f.criadoPor;logHist(f.id,'criou',`duplicada da ficha ${dupOf.numero||''}`)}
+  fichas[f.id]=f;if(dupOf){need.add(K('fichas',f.id));flush()}go('f-'+f.id);
 }
 function addCarga(){
   const C=cur.cargas,p=C[C.length-1]||{};
@@ -419,7 +587,8 @@ function addCarga(){
 function resumo(f){
   const R=calc(f),tot=R.length?R[R.length-1].acumAll:0,ag=f.cargas.reduce((s,c)=>s+(n(c.aO)??0),0),cps=f.cargas.reduce((s,c)=>s+(n(c.cp)??0),0);
   const L=[`*Controle de Concretagem · Ficha ${f.numero||'—'}*`,`Obra: ${f.obra||'—'}${f.local?' ('+f.local+')':''}`];
-  if(f.interessado)L.push(`Interessado: ${f.interessado}`);
+  if(f.interessado)L.push(`Cliente: ${f.interessado}`);
+  if(f.respObra||f.telObra)L.push(`Responsável na obra: ${f.respObra||'—'}${f.telObra?' · '+f.telObra:''}`);
   L.push(`Data: ${dataBR(f.data)||'—'} · Responsável: ${f.resp||'—'}`);
   L.push([f.fckF||f.fck?`FCK ${f.fckF||f.fck} MPa`:'',f.abatNom?`Abatimento ${f.abatNom}${f.abatTol?' ± '+f.abatTol:''} cm`:'',f.lanc].filter(Boolean).join(' · ')||'');
   L.push(`Cargas: ${f.cargas.length}${f.cargasPrev?' de '+f.cargasPrev:''} · Volume: ${fmt(tot)}${f.volPrev?' de '+f.volPrev:''} m³`);
@@ -449,6 +618,7 @@ function buildPdf(f){
   const lw=(W-2*M)*.6;
   T({startY:23,margin:{left:M},tableWidth:lw,columnStyles:{0:{...B,cellWidth:33},2:{...B,cellWidth:36}},body:[
     ['Interessado',{content:P(f.interessado),colSpan:3}],['Obra',{content:P(f.obra),colSpan:3}],
+    ['Resp. na obra',P(f.respObra),'Telefone',P(f.telObra)],
     ['Central de concreto',P(f.central),'Ref.',P(f.ref)],['FCK (MPa)',P(f.fck),'Local',P(f.local)],
     ['Volume prev. (m3)',P(f.volPrev),'Data',dataBR(f.data)],['Peça concretada',{content:P(f.peca),colSpan:3}],
     ['Clima',P(f.clima.join(', ')),'Nº de cargas previstas',P(f.cargasPrev)]]});
@@ -475,80 +645,182 @@ function buildPdf(f){
   doc.setFontSize(6.5);doc.setTextColor(120);doc.text(P(`Gerado em ${dataBR(today())} às ${nowHM()} · Responsável pela ficha: ${f.resp||'-'}`),W-M,204,{align:'right'});
   return doc;
 }
-async function pdf(){
-  const f=cur;if(!f)return;
+async function pdf(f){
+  f=f||cur;if(!f)return;
   try{await libs()}catch{toast('Não foi possível carregar o gerador de PDF. Verifique a internet e tente de novo.');return}
   const name=P(`Ficha ${f.numero||''} - ${f.obra||'obra'} - ${dataBR(f.data).replace(/\//g,'-')}`).replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()+'.pdf';
-  const doc=buildPdf(f);
+  const doc=buildPdf(f);if(!f._new){logHist(f.id,'gerou PDF');flush()}
   try{const file=new File([doc.output('blob')],name,{type:'application/pdf'});
     if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:name});return}}
   catch(e){if(e?.name==='AbortError')return}
   doc.save(name);toast('PDF baixado.');
 }
 function exportBackup(){
-  const data={app:'controle-concretagem',versao:1,exportado:new Date().toISOString(),responsaveis:resps,fichas:Object.values(fichas).filter(f=>!f._new).map(f=>({...body(f),id:f.id}))};
+  const out=M=>Object.values(M).filter(x=>!x._new).map(x=>({...body(x),id:x.id}));
+  const data={app:'controle-concretagem',versao:2,exportado:new Date().toISOString(),responsaveis:resps,clientes:out(clientes),obras:out(obras),fichas:out(fichas)};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
   a.download=`backup-concretagem-${today()}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
 async function importBackup(file){
   let d;try{d=JSON.parse(await file.text())}catch{toast('Arquivo inválido: não é um backup do app.');return}
-  const list=Array.isArray(d)?d:Array.isArray(d?.fichas)?d.fichas:d&&typeof d==='object'&&d.cargas?[d]:[];
-  let add=0,skip=0;
-  list.forEach(v=>{if(!v||typeof v!=='object')return;const id=typeof v.id==='string'&&/^[a-z0-9]{4,40}$/i.test(v.id)?v.id:newId();
-    if(fichas[id]){skip++;return}const f=norm(v,id);delete f._srv;fichas[id]=f;need.add(id);add++});
+  const imp=(kind,list)=>{let a=0,s=0;(Array.isArray(list)?list:[]).forEach(v=>{if(!v||typeof v!=='object')return;const M=col(kind),id=typeof v.id==='string'&&/^[a-z0-9]{4,40}$/i.test(v.id)?v.id:newId(kind[0]);
+    if(M[id]){s++;return}const x=NORM[kind](v,id);delete x._srv;M[id]=x;need.add(K(kind,id));a++});return [a,s]};
+  const fl=Array.isArray(d)?d:Array.isArray(d?.fichas)?d.fichas:d&&typeof d==='object'&&d.cargas?[d]:[];
+  const c=imp('clientes',d?.clientes),o=imp('obras',d?.obras),f=imp('fichas',fl);
   if(Array.isArray(d?.responsaveis)&&d.responsaveis.length){const r=[...new Set([...resps,...d.responsaveis.map(String).filter(Boolean)])];if(r.length!==resps.length){resps=r;saveResps()}}
-  cacheLocal();renderList();flush();
-  toast(add?`${add} ${add===1?'ficha importada':'fichas importadas'}${skip?`, ${skip} já existia${skip===1?'':'m'}`:''}.`:'Nenhuma ficha nova no arquivo.');
+  cacheLocal();renderVisible();flush();
+  const parts=[[f[0],'ficha','fichas'],[o[0],'obra','obras'],[c[0],'cliente','clientes']].filter(x=>x[0]).map(([k,s,p])=>`${k} ${k===1?s:p}`);
+  const sk=f[1]+o[1]+c[1];toast(parts.length?`Importado: ${parts.join(', ')}.${sk?` ${sk} já existia${sk===1?'':'m'}.`:''}`:'Nada novo no arquivo.');
+}
+
+/* ---------- relatórios ---------- */
+const HA={'criou':'Criou a ficha','alterou':'Alterou a ficha','gerou PDF':'Gerou o PDF','excluiu':'Moveu para a lixeira','restaurou':'Restaurou da lixeira','excluiu definitivamente':'Excluiu definitivamente'};
+const PER=[['hoje','Hoje'],['semana','Esta semana'],['mes','Este mês'],['mesant','Mês passado'],['tudo','Tudo']];
+function perRange(k){const d=new Date(),Y=d.getFullYear(),M=d.getMonth(),s=x=>ymd(x.getTime());
+  if(k==='hoje')return [today(),today()];if(k==='semana'){const m=new Date(Y,M,d.getDate()-((d.getDay()+6)%7));return [s(m),today()]}
+  if(k==='mes')return [s(new Date(Y,M,1)),today()];if(k==='mesant')return [s(new Date(Y,M-1,1)),s(new Date(Y,M,0))];return ['','']}
+const rKey=f=>rf.base==='criado'?ymd(f.criado):String(f.data||'');
+function relSet(skipResp){const qq=rf.q.trim().toLowerCase();return Object.values(fichas).filter(f=>{if(f._new||(rf.lix?!f.excluida:f.excluida))return false;
+  if(!skipResp&&rf.resp!=='Todos'&&(f.resp||'')!==rf.resp)return false;if(rf.obra&&f.obraId!==rf.obra)return false;if(rf.cli&&f.clienteId!==rf.cli)return false;
+  const d=rKey(f);if(rf.de&&(!d||d<rf.de))return false;if(rf.ate&&(!d||d>rf.ate))return false;
+  return !qq||[f.numero,f.obra,f.interessado,f.local,f.resp,f.respObra,f.central].join(' ').toLowerCase().includes(qq)})
+  .sort((a,b)=>rKey(b).localeCompare(rKey(a))||(b.criado||0)-(a.criado||0))}
+const tot=f=>{const R=calc(f);return {v:R.length?R[R.length-1].acumAll:0,al:R.reduce((s,x)=>s+x.al.length,0)}};
+function renderRel(){
+  const names=[...new Set([...resps,...Object.values(fichas).filter(f=>!f._new&&f.resp).map(f=>f.resp)])];
+  const noResp=Object.values(fichas).some(f=>!f._new&&!f.resp);
+  $('#rResp').innerHTML=[['Todos','Todos'],...names.map(r=>[r,r]),...(noResp?[['','Sem responsável']]:[])].map(([v,l])=>`<button type="button" class="chip" data-rr="${esc(v)}" aria-pressed="${rf.resp===v}">${esc(l)}</button>`).join('');
+  $('#rPer').innerHTML=PER.map(([k,l])=>`<button type="button" class="chip" data-per="${k}" aria-pressed="${rf.per===k}">${l}</button>`).join('');
+  const os=Object.values(obras).sort(byNome),cs=Object.values(clientes).sort(byNome);
+  if(document.activeElement!==$('#rObra')){$('#rObra').innerHTML='<option value="">Todas</option>'+os.map(o=>`<option value="${esc(o.id)}">${esc(o.nome)}</option>`).join('');$('#rObra').value=rf.obra}
+  if(document.activeElement!==$('#rCli')){$('#rCli').innerHTML='<option value="">Todos</option>'+cs.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');$('#rCli').value=rf.cli}
+  $('#rDe').value=rf.de;$('#rAte').value=rf.ate;$('#rBase').value=rf.base;$('#rLix').checked=rf.lix;
+  const all=relSet(true),list=relSet(false);let V=0,C=0,A=0;
+  list.forEach(f=>{const t=tot(f);V+=t.v;A+=t.al;C+=f.cargas.length});
+  $('#rKpi').innerHTML=`<div class="kpi"><b>${list.length}</b><span>${rf.lix?'fichas na lixeira':list.length===1?'ficha':'fichas'}</span></div><div class="kpi"><b>${C}</b><span>cargas</span></div><div class="kpi"><b>${fmt(V)}</b><span>m³ de concreto</span></div><div class="kpi ${A?'bad':''}"><b>${A}</b><span>${A===1?'alerta':'alertas'}</span></div>`;
+  const by={};all.forEach(f=>{const r=f.resp||'',t=tot(f),o=by[r]||(by[r]={n:0,c:0,v:0,a:0,u:''});o.n++;o.c+=f.cargas.length;o.v+=t.v;o.a+=t.al;const d=rKey(f);if(d>o.u)o.u=d});
+  const rows=Object.entries(by).sort((a,b)=>b[1].n-a[1].n);
+  $('#rByResp').innerHTML=rows.length?`<thead><tr><th>Funcionário</th><th class="num">Fichas</th><th class="num">Cargas</th><th class="num">Volume (m³)</th><th class="num">Alertas</th><th>Última</th></tr></thead><tbody>${rows.map(([r,o])=>`<tr class="click ${rf.resp===r?'sel':''}" data-rr="${esc(r)}" tabindex="0"><td><b>${esc(r||'Sem responsável')}</b></td><td class="num">${o.n}</td><td class="num">${o.c}</td><td class="num">${fmt(o.v)}</td><td class="num">${o.a}</td><td>${esc(dataBR(o.u)||'—')}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="empty">Nenhuma ficha no período.</td></tr></tbody>';
+  $('#rListTitle').textContent=rf.lix?'Lixeira':'Fichas';
+  const td=(l,v,c='')=>`<td data-l="${l}" class="${c}">${v}</td>`;
+  $('#rTab').innerHTML=list.length?`<thead><tr><th>Ficha</th><th>Obra / cliente</th><th>Funcionário</th><th class="num">Cargas · m³</th><th>Cadastrada</th><th>${rf.lix?'Excluída':'Última alteração'}</th><th></th></tr></thead><tbody>${list.map(f=>{const t=tot(f),id=esc(f.id);
+    return `<tr>${td('Ficha',`<b>Nº ${esc(f.numero||'—')}</b><small>${esc(dataBR(f.data)||'sem data')}</small>`)}${td('Obra',`${esc(f.obra||'—')}<small>${esc(f.interessado||'')}</small>`)}${td('Funcionário',esc(f.resp||'—'))}${td('Cargas · m³',`${f.cargas.length} · ${fmt(t.v)}${t.al?`<small style="color:var(--bad)">${t.al} ${t.al===1?'alerta':'alertas'}</small>`:''}`,'num')}${td('Cadastrada',`${dtBR(f.criado)}<small>${esc(f.criadoPor||'')}</small>`)}${rf.lix?td('Excluída',`${dtBR(f.excluidaEm)}<small>${esc(f.excluidaPor||'')}</small>`):td('Alterada',`${dtBR(f.upd)}<small>${esc(f.updBy||'')}</small>`)}${td('',rf.lix?`<button type="button" class="btn sm pri" data-rs="${id}">Restaurar</button><button type="button" class="btn sm" data-rh="${id}">Histórico</button><button type="button" class="btn sm danger" data-rx="${id}">Excluir de vez</button>`:`<button type="button" class="btn sm pri" data-ro="${id}">Abrir</button><button type="button" class="btn sm" data-rp="${id}">PDF</button><button type="button" class="btn sm" data-rh="${id}">Histórico</button>`,'acts')}</tr>`}).join('')}</tbody>`
+    :`<tbody><tr><td class="empty">${rf.lix?'A lixeira está vazia para este filtro.':'Nenhuma ficha encontrada com esses filtros.'}</td></tr></tbody>`;
+}
+async function showHist(f){
+  const head=`<p class="meta">Cadastrada em ${dtBR(f.criado)}${f.criadoPor?' por '+esc(f.criadoPor):''}<br>Última alteração ${dtBR(f.upd)}${f.updBy?' por '+esc(f.updBy):''}${f.excluida?`<br>Na lixeira desde ${dtBR(f.excluidaEm)}${f.excluidaPor?' ('+esc(f.excluidaPor)+')':''}`:''}</p>`;
+  ask(`Histórico da ficha ${f.numero||''}`,head+'<p class="meta" id="hLoad" style="margin-top:12px">Carregando…</p>','Fechar',false,true);
+  let items=[],off=false;try{if(mode==='cloud'&&key){const {s,d}=await api('/hist/'+encodeURIComponent(f.id));if(s===200&&Array.isArray(d.hist))items=d.hist}}catch{off=true}
+  items=items.concat(hq.filter(h=>h.id===f.id)).sort((a,b)=>b.t-a.t);
+  if(!$('#dlg').open||!$('#hLoad'))return;
+  $('#hLoad').outerHTML=(off?'<p class="note" style="margin-top:12px">Sem internet: mostrando só o que foi feito neste aparelho.</p>':'')+(items.length?`<ul class="rl" style="margin-top:12px">${items.map(h=>`<li style="display:block;padding:8px 12px"><b>${esc(HA[h.a]||h.a)}</b>${h.n>1?` <span class="meta">(${h.n} edições)</span>`:''}<br><span class="meta">${dtBR(h.t)}${h.por?' · '+esc(h.por):''}${h.nota?' · '+esc(h.nota):''}</span></li>`).join('')}</ul>`:'<p class="meta" style="margin-top:12px">Nenhum registro no histórico. O histórico começou a ser gravado nesta versão do app.</p>');
+}
+const loadLib=(urls,ok)=>loadAny(urls).then(()=>{if(!ok())throw new Error('lib')});
+let libX=null,libZ=null;
+const xlsxLib=()=>libX||(libX=(window.XLSX?Promise.resolve():loadLib(['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'],()=>window.XLSX)).catch(e=>{libX=null;throw e}));
+const zipLib=()=>libZ||(libZ=(window.JSZip?Promise.resolve():loadLib(['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'],()=>window.JSZip)).catch(e=>{libZ=null;throw e}));
+function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+const fileName=f=>P(`Ficha ${f.numero||''} - ${f.obra||'obra'} - ${dataBR(f.data).replace(/\//g,'-')}`).replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim();
+const relSuffix=()=>(rf.resp!=='Todos'?' - '+(rf.resp||'sem responsavel'):'')+(rf.de||rf.ate?` - ${rf.de||'inicio'} a ${rf.ate||'hoje'}`:'')+(rf.lix?' - lixeira':'');
+async function exportXlsx(){
+  const list=relSet(false);if(!list.length){toast('Nenhuma ficha nos filtros atuais.');return}
+  try{await xlsxLib()}catch{toast('Não foi possível carregar o gerador de planilha. Verifique a internet.');return}
+  const F=list.map(f=>{const t=tot(f);return {'Ficha nº':f.numero,'Data concretagem':dataBR(f.data),'Obra':f.obra,'Cliente':f.interessado,'Local':f.local,'Funcionário':f.resp,'Resp. na obra':f.respObra,'Telefone':f.telObra,'Central':f.central,'FCK (MPa)':f.fck,'Cargas':f.cargas.length,'Volume (m³)':Number(t.v.toFixed(2)),'Água na obra (L)':f.cargas.reduce((s,c)=>s+(n(c.aO)??0),0),'Corpos de prova':f.cargas.reduce((s,c)=>s+(n(c.cp)??0),0),'Alertas':t.al,'Cadastrada em':dtBR(f.criado),'Cadastrada por':f.criadoPor||'','Última alteração':dtBR(f.upd),'Alterada por':f.updBy||'','Situação':f.excluida?'Na lixeira':'Ativa'}});
+  const C=[];list.forEach(f=>{const R=calc(f);f.cargas.forEach((c,i)=>C.push({'Ficha nº':f.numero,'Obra':f.obra,'Data':dataBR(f.data),'Carga':i+1,'Nota fiscal':c.nf,'B.T.':c.bt,'Início mistura':c.hMist,'Chegada obra':c.hCheg,'Início descarga':c.hDi,'Término descarga':c.hDt,'Temp. (°C)':c.temp,'Volume (m³)':n(c.vol),'Acumulado (m³)':R[i].acum,'Água central (L)':n(c.aC),'Água obra (L)':n(c.aO),'Slump central':n(c.sC),'Slump chegada':n(c.sCh),'Slump após água':n(c.sA),'Moldagem':c.hMold,'CPs':n(c.cp),'Numeração CPs':c.cpN,'Observações':c.obs,'Alertas':R[i].al.join(' | ')}))});
+  const X=window.XLSX,wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.json_to_sheet(F),'Fichas');X.utils.book_append_sheet(wb,X.utils.json_to_sheet(C.length?C:[{'Ficha nº':'Sem cargas'}]),'Cargas');
+  saveBlob(new Blob([X.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),`Relatorio concretagem${relSuffix()} - ${today()}.xlsx`);toast('Planilha baixada.');
+}
+async function exportZip(){
+  const list=relSet(false);if(!list.length){toast('Nenhuma ficha nos filtros atuais.');return}
+  if(list.length>60&&!await ask(`Gerar ${list.length} PDFs?`,'<p>Pode levar um minuto. Mantenha esta tela aberta.</p>','Gerar'))return;
+  toast(`Gerando ${list.length} ${list.length===1?'PDF':'PDFs'}…`);
+  try{await Promise.all([libs(),zipLib()])}catch{toast('Não foi possível carregar o gerador de PDF. Verifique a internet.');return}
+  const z=new window.JSZip(),used=new Set();
+  for(let i=0;i<list.length;i++){const f=list[i];let nm=fileName(f);if(used.has(nm))nm+=' '+f.id.slice(-4);used.add(nm);z.file(nm+'.pdf',buildPdf(f).output('arraybuffer'));if(i%10===9)await new Promise(r=>setTimeout(r,0))}
+  saveBlob(await z.generateAsync({type:'blob'}),`Fichas PDF${relSuffix()} - ${today()}.zip`);toast('ZIP com os PDFs baixado.');
 }
 
 /* ---------- eventos ---------- */
 const onInput=e=>{const t=e.target;if(!cur)return;
-  if(t.dataset.k){if(cur[t.dataset.k]===t.value)return;cur[t.dataset.k]=t.value;if(['numero','obra'].includes(t.dataset.k))title();refreshAll();touch()}
+  if(t.dataset.k){if(e.type==='change'&&t.type==='tel'){const v=fmtTel(t.value);if(v!==t.value)t.value=v}
+    const k=t.dataset.k;if(cur[k]===t.value)return;cur[k]=t.value;
+    if(k==='numero')delete cur._numAuto;if(k==='numero'||k==='obra')title();if(k==='telObra')telLinks();
+    refreshAll();touch()}
   else if(t.dataset.c){const c=cur.cargas[+t.dataset.i];if(c&&c[t.dataset.c]!==t.value){c[t.dataset.c]=t.value;refreshAll();touch()}}};
 vEdit.addEventListener('input',onInput);vEdit.addEventListener('change',onInput);
+$('#h_obraSel').addEventListener('change',e=>{if(!cur)return;const o=obras[e.target.value];if(o){applyObra(cur,o);fillFields();title();toast('Dados da obra preenchidos.')}else cur.obraId='';touch()});
 $('#cargas').addEventListener('toggle',e=>{const d=e.target;if(!d.matches?.('.carga'))return;const i=+d.dataset.i;d.open?openSet.add(i):openSet.delete(i)},true);
 vEdit.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||!cur)return;
+  if(b.id==='newObraF'){const f=cur;editObra(null,f.clienteId,id=>{if(cur!==f||!obras[id])return;applyObra(f,obras[id]);fillFields();renderObraSel();title();touch()});return}
   if(b.dataset.now){const el=document.getElementById(b.dataset.now);if(el){el.value=nowHM();onInput({target:el})}return}
   if(b.dataset.g){const g=b.dataset.g,v=b.dataset.v;
     if(g==='clima'){const s=new Set(cur.clima);s.has(v)?s.delete(v):s.add(v);cur.clima=CLIMA.filter(x=>s.has(x))}
     else if(g==='lanc')cur.lanc=cur.lanc===v?'':v;
-    else{cur.resp=v;LS.set('cc.last',v);if(!cur.fiscal){cur.fiscal=v;$('#h_fiscal').value=v}}
+    else{cur.resp=v;LS.set('cc.last',v);if(!LS.get('cc.eu',''))LS.set('cc.eu',v);if(!cur.fiscal){cur.fiscal=v;$('#h_fiscal').value=v}}
     syncChips();touch();return}
   if(b.dataset.rm!=null){const i=+b.dataset.rm,c=cur.cargas[i];if(!c)return;
     if(await ask(`Remover a carga ${i+1}?`,`<p>${c.nf?'Nota fiscal '+esc(c.nf)+'. ':''}Todos os dados desta carga serão apagados.</p>`,'Remover',true)){cur.cargas.splice(i,1);openSet=new Set();renderCargas();touch()}return}
-  if(b.dataset.go)go(b.dataset.go);
 });
 $('#addC').onclick=addCarga;$('#addC2').onclick=addCarga;
-$('#back').onclick=()=>go('lista');$('#home').onclick=()=>go('lista');
+$('#back').onclick=()=>go(backTo);$('#hBack').onclick=()=>go(backTo);$('#home').onclick=()=>go('lista');
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)go(b.dataset.tab)});
 $('#novo').onclick=()=>newFicha();
 $('#dup').onclick=()=>{if(cur){const s=cur;flushNow();newFicha(s);toast('Nova ficha criada com os dados da obra e da dosagem.')}};
 $('#del').onclick=async()=>{if(!cur)return;const f=cur;
-  if(!await ask(`Excluir a ficha ${f.numero||''}?`,`<p>${esc(f.obra||'Ficha sem obra')} · ${esc(dataBR(f.data))}. A ficha e todas as cargas serão apagadas para todos.</p>`,'Excluir',true))return;
-  need.delete(f.id);pend.delete(f.id);if(!f._new)dels.add(f.id);savePend();delete fichas[f.id];cacheLocal();cur=null;go('lista');flush()};
+  if(f._new){delete fichas[f.id];cur=null;go(backTo);return}
+  if(!await ask(`Excluir a ficha ${f.numero||''}?`,`<p>${esc(f.obra||'Ficha sem obra')} · ${esc(dataBR(f.data))}. A ficha vai para a lixeira (em Relatórios), de onde pode ser restaurada.</p>`,'Mover para a lixeira',true))return;
+  f.excluida=true;f.excluidaEm=Date.now();f.excluidaPor=eu();f.upd=Date.now();f.updBy=eu();need.add(K('fichas',f.id));logHist(f.id,'excluiu');cacheLocal();flushNow();cur=null;toast('Ficha movida para a lixeira.');go(backTo)};
+$('#restore').onclick=()=>{if(!cur)return;delete cur.excluida;delete cur.excluidaEm;delete cur.excluidaPor;cur.upd=Date.now();cur.updBy=eu();need.add(K('fichas',cur.id));logHist(cur.id,'restaurou');meta();cacheLocal();flushNow();toast('Ficha restaurada.')};
+$('#hist').onclick=()=>{if(cur)showHist(cur)};
 $('#wa').addEventListener('click',e=>{if(!cur){e.preventDefault();return}e.currentTarget.href='https://wa.me/?text='+encodeURIComponent(resumo(cur))});
 $('#copy').onclick=()=>{if(!cur)return;const t=resumo(cur);const fb=()=>ask('Copie o resumo',`<textarea readonly rows="12" style="font-size:14px">${esc(t)}</textarea>`,'Fechar',false,true);
   try{navigator.clipboard.writeText(t).then(()=>toast('Resumo copiado. Cole no WhatsApp ou no e-mail.'),fb)}catch{fb()}};
-$('#pdf').onclick=pdf;
+$('#pdf').onclick=()=>pdf();
 $('#q').addEventListener('input',e=>{q=e.target.value;renderList()});
-vList.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.f!=null){filt=b.dataset.f;renderList()}else if(b.dataset.open)go('f-'+b.dataset.open)});
+$('#qo').addEventListener('input',renderObras);$('#qc').addEventListener('input',renderClientes);
+vList.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.fo!=null){fObra='';renderList()}else if(b.dataset.f!=null){filt=b.dataset.f;renderList()}else if(b.dataset.open)go('f-'+b.dataset.open)});
+vObras.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='novaObra')editObra(null,'');else if(b.dataset.nf)newFicha(null,b.dataset.nf);else if(b.dataset.eo)editObra(b.dataset.eo);
+  else if(b.dataset.vf){fObra=b.dataset.vf;q='';$('#q').value='';filt='Todos';go('lista')}});
+vClientes.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='novoCli')editCliente(null);else if(b.dataset.ec)editCliente(b.dataset.ec);else if(b.dataset.no)editObra(null,b.dataset.no);
+  else if(b.dataset.vo){$('#qo').value=clientes[b.dataset.vo]?.nome||'';go('obras')}});
+vRel.addEventListener('click',async e=>{const b=e.target.closest('button,tr[data-rr]');if(!b)return;const D=b.dataset;
+  if(D.rr!=null){rf.resp=rf.resp===D.rr&&b.tagName==='TR'?'Todos':D.rr;renderRel()}
+  else if(D.per){rf.per=D.per;[rf.de,rf.ate]=perRange(D.per);renderRel()}
+  else if(D.ro){backTo='relatorios';go('f-'+D.ro)}
+  else if(D.rp){const f=fichas[D.rp];if(f)pdf(f)}
+  else if(D.rh){const f=fichas[D.rh];if(f)showHist(f)}
+  else if(D.rs){const f=fichas[D.rs];if(!f)return;delete f.excluida;delete f.excluidaEm;delete f.excluidaPor;f.upd=Date.now();f.updBy=eu();need.add(K('fichas',f.id));logHist(f.id,'restaurou');cacheLocal();flush();toast('Ficha restaurada.');renderRel()}
+  else if(D.rx){const f=fichas[D.rx];if(!f)return;if(!await ask(`Excluir de vez a ficha ${f.numero||''}?`,`<p>${esc(f.obra||'')} · ${esc(dataBR(f.data))}. Ela será apagada para sempre e não poderá ser restaurada. Se quiser guardar uma cópia, baixe o PDF ou o backup antes.</p>`,'Excluir de vez',true))return;
+    logHist(f.id,'excluiu definitivamente');removeItem('fichas',f.id);toast('Ficha excluída definitivamente.')}
+  else if(b.id==='xls')exportXlsx();else if(b.id==='zip')exportZip();else if(b.id==='bkp')exportBackup()});
+vRel.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr[data-rr]'))e.target.click()});
+vRel.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='rDe'||t.id==='rAte'){rf[t.id==='rDe'?'de':'ate']=t.value;rf.per=''}
+  else if(t.id==='rBase')rf.base=t.value;else if(t.id==='rObra')rf.obra=t.value;else if(t.id==='rCli')rf.cli=t.value;else if(t.id==='rLix')rf.lix=t.checked;else return;renderRel()});
+$('#rQ').addEventListener('input',e=>{rf.q=e.target.value;renderRel()});
 $('#manage').onclick=()=>{
   const draw=()=>{$('#dB').innerHTML=`<p class="dsec">Responsáveis</p><p class="meta" style="margin-bottom:10px">Esses nomes aparecem para escolher o responsável de cada ficha.</p><ul class="rl">${resps.map((r,i)=>`<li>${esc(r)}<button type="button" class="btn danger sm" data-rr="${i}" aria-label="Remover ${esc(r)}">Remover</button></li>`).join('')}</ul><div class="radd"><input id="rNew" type="text" placeholder="Novo nome" aria-label="Novo responsável" autocomplete="off"><button type="button" class="btn pri" id="rAdd">Adicionar</button></div>
+  <p class="dsec">Quem usa este aparelho</p><p class="meta" style="margin-bottom:10px">As alterações feitas aqui ficam registradas no histórico com este nome.</p><div class="chips">${resps.map(r=>`<button type="button" class="chip" data-eu="${esc(r)}" aria-pressed="${eu()===r}">${esc(r)}</button>`).join('')}</div>
   <p class="dsec">Backup</p><div class="acts"><button type="button" class="btn" id="bExp">Baixar backup</button><label class="btn" for="bImp">Importar backup</label><input type="file" id="bImp" accept=".json,application/json" hidden></div>
   <p class="dsec">Acesso</p><button type="button" class="btn" id="bOut">Sair deste aparelho</button>`};
   ask('Configurações','','Fechar',false,true);draw();
   const add=()=>{const i=$('#rNew'),v=i.value.trim();if(!v)return;if(!resps.some(r=>r.toLowerCase()===v.toLowerCase())){resps=[...resps,v];saveResps()}draw();$('#rNew').focus()};
   $('#dB').onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.id==='rAdd')add();
+    else if(b.dataset.eu){LS.set('cc.eu',b.dataset.eu);draw();toast(`Este aparelho agora registra as alterações como ${b.dataset.eu}.`)}
     else if(b.id==='bExp')exportBackup();
     else if(b.id==='bOut'){$('#dlg').close();key='';LS.set('cc.key','');gate('Você saiu. Digite o código para entrar de novo.')}
     else if(b.dataset.rr!=null){if(resps.length<=1){toast('Mantenha pelo menos um nome.');return}resps=resps.filter((_,i)=>i!==+b.dataset.rr);saveResps();draw()}};
   $('#dB').onchange=e=>{if(e.target.id==='bImp'&&e.target.files[0]){importBackup(e.target.files[0]);$('#dlg').close()}};
   $('#dB').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='rNew'){e.preventDefault();add()}};
 };
+const enter=()=>{vGate.hidden=true;document.body.classList.remove('gated');route()};
 $('#gForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('#gKey').value.trim();if(!v)return;key=v;$('#gErr').textContent='Verificando…';
-  try{await api('/ping');LS.set('cc.key',key);$('#gKey').value='';vGate.hidden=true;route();pull()}
-  catch(err){if(err.code==='net')$('#gErr').textContent='Sem internet. Tente de novo quando tiver sinal.';else if(err.code==='nobackend'){vGate.hidden=true;LS.set('cc.key',key);route();updateSync()}else if(err.code==='server')$('#gErr').textContent=err.msg}});
+  try{await api('/ping');LS.set('cc.key',key);$('#gKey').value='';enter();pull()}
+  catch(err){if(err.code==='net')$('#gErr').textContent='Sem internet. Tente de novo quando tiver sinal.';else if(err.code==='nobackend'){LS.set('cc.key',key);enter();updateSync()}else if(err.code==='server')$('#gErr').textContent=err.msg}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushNow();else pull()});
 window.addEventListener('online',()=>pull());
 setInterval(()=>{if(cur&&!vEdit.hidden)refreshAll()},30000);

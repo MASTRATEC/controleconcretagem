@@ -1,10 +1,16 @@
-// API do Controle de Concretagem: guarda as fichas no Netlify Blobs.
+// API do Controle de Concretagem: guarda fichas, clientes e obras no Netlify Blobs.
 // Todas as rotas exigem o cabeçalho x-app-key igual à variável de ambiente APP_KEY.
 import { getStore } from "@netlify/blobs";
 import { createHash, timingSafeEqual } from "node:crypto";
 
 const ID = /^[a-z0-9]{4,40}$/i;
-const MAX_FICHA = 1_000_000;
+const MAX_ITEM = 1_000_000;
+// tipo de cadastro -> prefixo da chave no Blobs e prefixo da "lápide" (registro de exclusão)
+const KINDS = {
+  fichas: { key: "ficha/", tomb: "tomb/" },
+  clientes: { key: "cliente/", tomb: "tomb-clientes/" },
+  obras: { key: "obra/", tomb: "tomb-obras/" },
+};
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -63,52 +69,88 @@ export default async (req) => {
       }
     }
 
-    // Lista: devolve só o que mudou desde "since"; "ids" traz todas as fichas existentes.
+    // Sincronização: devolve só o que mudou desde "since"; ids/cids/oids trazem tudo o que existe.
     if (path === "/api/fichas" && method === "GET") {
       const now = Date.now() - 5000;
       const { blobs } = await store.list();
-      const etag = createHash("sha1").update(blobs.map((b) => `${b.key}:${b.etag}`).sort().join("|")).digest("hex");
+      const etag = createHash("sha1").update(blobs.filter((b) => !b.key.startsWith("hist/")).map((b) => `${b.key}:${b.etag}`).sort().join("|")).digest("hex");
       if (req.headers.get("x-etag") === etag) return json({ unchanged: true });
       const since = Number(url.searchParams.get("since")) || 0;
-      const keys = blobs.filter((b) => b.key.startsWith("ficha/")).map((b) => b.key);
-      const all = await mapLimit(keys, 20, (k) => store.get(k, { type: "json" }).catch(() => null));
+      const read = async (kind) => {
+        const pre = KINDS[kind].key;
+        const keys = blobs.filter((b) => b.key.startsWith(pre)).map((b) => b.key);
+        const all = await mapLimit(keys, 20, (k) => store.get(k, { type: "json" }).catch(() => null));
+        return {
+          ids: keys.map((k) => k.slice(pre.length)),
+          items: all.filter((x) => x && typeof x === "object" && (x._srv || 0) > since),
+        };
+      };
+      const [f, c, o] = await Promise.all([read("fichas"), read("clientes"), read("obras")]);
       const config = await store.get("config", { type: "json" }).catch(() => null);
       return json({
-        now,
-        etag,
-        ids: keys.map((k) => k.slice(6)),
-        fichas: all.filter((f) => f && typeof f === "object" && (f._srv || 0) > since),
-        config,
+        now, etag, config,
+        ids: f.ids, fichas: f.items,
+        cids: c.ids, clientes: c.items,
+        oids: o.ids, obras: o.items,
       });
     }
 
-    const m = /^\/api\/fichas\/([^/]+)$/.exec(path);
-    if (m) {
-      const id = decodeURIComponent(m[1]);
+    // Histórico de cada ficha (quem criou, alterou, gerou PDF, excluiu...), guardado à parte da ficha.
+    const h = /^\/api\/hist\/([^/]+)$/.exec(path);
+    if (h) {
+      const id = decodeURIComponent(h[1]);
       if (!ID.test(id)) return json({ error: "Identificador inválido." }, 400);
-      const key = `ficha/${id}`;
+      const key = `hist/${id}`;
+      if (method === "GET") return json({ hist: (await store.get(key, { type: "json" }))?.items || [] });
+      if (method === "POST") {
+        const b = await readBody(req);
+        const a = String(b?.a || "").slice(0, 40), por = String(b?.por || "").slice(0, 60), nota = String(b?.nota || "").slice(0, 200);
+        if (!a) return json({ error: "Dados inválidos." }, 400);
+        const nowMs = Date.now(), ct = Number(b?.t);
+        const t = ct && ct <= nowMs + 300000 && ct > nowMs - 30 * 864e5 ? ct : nowMs;
+        for (let i = 0; i < 4; i++) {
+          const cur = await store.getWithMetadata(key, { type: "json" });
+          const items = Array.isArray(cur?.data?.items) ? cur.data.items : [];
+          const last = items[items.length - 1];
+          if (a === "alterou" && last && last.a === "alterou" && last.por === por && t - last.t < 30 * 60000 && t >= last.t) { last.t = t; last.n = (last.n || 1) + 1; }
+          else items.push({ t, a, por, ...(nota ? { nota } : {}) });
+          items.sort((x, y) => x.t - y.t);
+          while (items.length > 300) items.shift();
+          const res = await store.setJSON(key, { items }, cur?.etag ? { onlyIfMatch: cur.etag } : { onlyIfNew: true });
+          if (!res || res.modified !== false) return json({ ok: true });
+        }
+        return json({ error: "Tente de novo." }, 409);
+      }
+    }
+
+    const m = /^\/api\/(fichas|clientes|obras)\/([^/]+)$/.exec(path);
+    if (m) {
+      const kind = KINDS[m[1]];
+      const id = decodeURIComponent(m[2]);
+      if (!ID.test(id)) return json({ error: "Identificador inválido." }, 400);
+      const key = kind.key + id;
 
       if (method === "PUT") {
         const b = await readBody(req);
-        const f = b?.ficha;
-        if (!f || typeof f !== "object" || Array.isArray(f)) return json({ error: "Dados inválidos." }, 400);
-        if (await store.get(`tomb/${id}`)) return json({ gone: true }, 410);
+        const item = b?.item ?? b?.ficha; // "ficha" mantém compatível com a versão anterior do app
+        if (!item || typeof item !== "object" || Array.isArray(item)) return json({ error: "Dados inválidos." }, 400);
+        if (await store.get(kind.tomb + id)) return json({ gone: true }, 410);
         const cur = await store.getWithMetadata(key, { type: "json" });
         const base = Number(b.base) || 0;
-        if (cur && (cur.data?._srv || 0) !== base) return json({ conflict: true, ficha: cur.data }, 409);
+        if (cur && (cur.data?._srv || 0) !== base) return json({ conflict: true, item: cur.data, ficha: cur.data }, 409);
         const srv = Math.max(Date.now(), (cur?.data?._srv || 0) + 1);
-        const out = { ...f, id, _srv: srv };
-        if (JSON.stringify(out).length > MAX_FICHA) return json({ error: "Ficha grande demais para salvar." }, 413);
+        const out = { ...item, id, _srv: srv };
+        if (JSON.stringify(out).length > MAX_ITEM) return json({ error: "Registro grande demais para salvar." }, 413);
         const res = await store.setJSON(key, out, cur?.etag ? { onlyIfMatch: cur.etag } : { onlyIfNew: true });
         if (res && res.modified === false) {
           const now = await store.get(key, { type: "json" });
-          return json({ conflict: true, ficha: now }, 409);
+          return json({ conflict: true, item: now, ficha: now }, 409);
         }
         return json({ ok: true, srv });
       }
 
       if (method === "DELETE") {
-        await store.setJSON(`tomb/${id}`, { at: Date.now() });
+        await store.setJSON(kind.tomb + id, { at: Date.now() });
         await store.delete(key);
         return json({ ok: true });
       }
