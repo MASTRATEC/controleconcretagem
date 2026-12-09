@@ -75,17 +75,33 @@ sozinho quando a internet voltar (o indicador no topo mostra "Sem internet · sa
 
 ## Dia a dia
 
+- **Abas Fichas, Obras e Clientes** (no topo). Cadastre o cliente, depois a obra ligada a ele
+  (dá para criar o cliente na hora, dentro do cadastro da obra).
+- **Na ficha**, escolha a obra em **Obra cadastrada**: cliente, local, central e o responsável na obra
+  com telefone são preenchidos sozinhos. Os campos continuam editáveis só naquela ficha.
+- Nos cartões de obra: **+ Ficha** já abre uma ficha preenchida; **Ver fichas** mostra só as fichas daquela obra.
+
 - **Responsável:** cada ficha tem os botões Giovani / André / Renan. Para mudar a lista: **Configurações**.
 - **PDF da ficha:** no computador baixa o PDF; no celular abre o menu de compartilhar (WhatsApp, e-mail, salvar em Arquivos).
 - **Enviar no WhatsApp:** manda um resumo em texto da ficha.
 - **Duplicar para nova ficha:** cria a próxima ficha da mesma obra com obra e dosagem já preenchidas.
+- **Relatórios:** filtre as fichas por funcionário, período (data da concretagem ou de cadastro), obra e cliente.
+  Mostra os totais por funcionário, quando cada ficha foi cadastrada e alterada (e por quem) e o **Histórico** de cada uma.
+  Dali dá para baixar a **planilha em Excel** e um **ZIP com os PDFs** das fichas filtradas.
+- **Lixeira:** ficha excluída vai para a lixeira (em Relatórios → "Mostrar a lixeira") e pode ser restaurada.
+- **Quem usa este aparelho:** em Configurações, escolha o nome; as alterações ficam registradas no histórico com ele.
 - **Backup:** em **Configurações → Baixar backup** você baixa todas as fichas num arquivo. Vale fazer de vez em quando.
 - Se duas pessoas alterarem a mesma ficha ao mesmo tempo (por exemplo, uma delas sem internet),
   nada se perde: a alteração de quem ficou sem internet vira uma ficha "(cópia)" para conferir.
+
+## Atualizar o app (quando receber arquivos novos)
+
+1. No GitHub, abra o repositório e clique em **Add file → Upload files**.
+2. Arraste as pastas **public** e **netlify** (e o LEIA-ME.md) da pasta nova descompactada.
+   Os arquivos com o mesmo nome são substituídos.
+3. Clique em **Commit changes**. O Netlify publica sozinho em cerca de 1 minuto.
 
 ## Trocar o código de acesso
 
 Mude o valor de `APP_KEY` no Netlify e faça um novo deploy. Na próxima vez que abrirem o app,
 todos terão que digitar o código novo.
-
-
