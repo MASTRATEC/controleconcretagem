@@ -130,6 +130,11 @@ export default async (req) => {
       if (!ID.test(id)) return json({ error: "Identificador inválido." }, 400);
       const key = kind.key + id;
 
+      if (method === "GET") {
+        const x = await store.get(key, { type: "json" });
+        return x ? json({ item: x }) : json({ error: "Registro não encontrado." }, 404);
+      }
+
       if (method === "PUT") {
         const b = await readBody(req);
         const item = b?.item ?? b?.ficha; // "ficha" mantém compatível com a versão anterior do app
@@ -140,6 +145,11 @@ export default async (req) => {
         if (cur && (cur.data?._srv || 0) !== base) return json({ conflict: true, item: cur.data, ficha: cur.data }, 409);
         const srv = Math.max(Date.now(), (cur?.data?._srv || 0) + 1);
         const out = { ...item, id, _srv: srv };
+        // O app não guarda a imagem das assinaturas no celular; se ela vier sem imagem, mantém a que já está salva.
+        for (const k of ["assFiscal", "assObra"]) {
+          const a = out[k], c = cur?.data?.[k];
+          if (a && typeof a === "object" && !a.img && c?.img && a.t === c.t) out[k] = { ...a, img: c.img };
+        }
         if (JSON.stringify(out).length > MAX_ITEM) return json({ error: "Registro grande demais para salvar." }, 413);
         const res = await store.setJSON(key, out, cur?.etag ? { onlyIfMatch: cur.etag } : { onlyIfNew: true });
         if (res && res.modified === false) {
