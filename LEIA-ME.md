@@ -88,8 +88,8 @@ sozinho quando a internet voltar (o indicador no topo mostra "Sem internet · sa
 - **Relatórios:** filtre as fichas por funcionário, período (data da concretagem ou de cadastro), obra e cliente.
   Mostra os totais por funcionário, quando cada ficha foi cadastrada e alterada (e por quem) e o **Histórico** de cada uma.
   Dali dá para baixar a **planilha em Excel** e um **ZIP com os PDFs** das fichas filtradas.
-- **Assinaturas:** no Encerramento da ficha, o fiscal e o responsável na obra assinam com o dedo.
-  A assinatura sai no PDF com o nome, a data e a hora. É uma assinatura eletrônica simples (não é certificado digital).
+- **Assinaturas:** no termo de responsabilidade há uma assinatura para quem autorizou o item 5.6.2, outra para o item 5.7.2,
+  e no fim da ficha a assinatura final do responsável. Assina-se com o dedo; sai no PDF com nome, data e hora. É uma assinatura eletrônica simples (não é certificado digital).
 - **Lixeira:** ficha excluída vai para a lixeira (em Relatórios → "Mostrar a lixeira") e pode ser restaurada.
 - **Quem usa este aparelho:** em Configurações, escolha o nome; as alterações ficam registradas no histórico com ele.
 - **Backup:** em **Configurações → Baixar backup** você baixa todas as fichas num arquivo. Vale fazer de vez em quando.

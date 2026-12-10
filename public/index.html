@@ -180,7 +180,7 @@ fieldset.card legend+*{clear:both}
 .resp h2{border:0;padding:0;margin:0 0 14px;float:none}
 .grid2{display:grid;gap:0 16px}@media(min-width:980px){.grid2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
 .fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 12px}
-#gEnc{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}#gTermo{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+#gEnc{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.tgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:10px}.tg{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:12px;align-content:start}.tgh{margin:0;font-weight:750;font-size:15px}.tg .fg{grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}
 .fg.six{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));margin-top:14px}
 .f{display:flex;flex-direction:column;gap:5px}.f.w{grid-column:1/-1}
 .f>label,.f>.lab{font-size:14px;font-stretch:85%;font-weight:650;color:var(--mut);line-height:1.2}
@@ -251,8 +251,8 @@ input[type=time]{font-variant-numeric:tabular-nums}
     <button type="button" id="addC" class="btn pri wide">+ Adicionar carga</button>
   </section>
   <fieldset class="card"><legend>Encerramento</legend><div id="gEnc" class="fg"></div>
-    <p class="sub">Termo de responsabilidade (NBR 7212)</p><div id="gTermo" class="fg" style="margin-top:10px"></div>
-    <p class="sub">Assinaturas</p><div id="gAss" class="sigs"></div></fieldset>
+    <p class="sub">Termo de responsabilidade (NBR 7212)</p><div id="gTermo" class="tgs"></div>
+    <p class="sub">Assinatura final</p><div class="sigslot" data-slot="assFinal" style="margin-top:10px"></div></fieldset>
 </section>
 </main>
 
@@ -271,7 +271,7 @@ dialog h2{margin-bottom:14px}.dact{display:flex;gap:10px;justify-content:flex-en
   <div class="dact"><button type="button" class="btn danger" id="cadDel" style="margin-right:auto">Excluir</button><button type="button" class="btn" id="cadNo">Cancelar</button><button type="submit" class="btn pri">Salvar</button></div></form></dialog>
 <style>
 .sigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:10px}
-.sig{display:grid;gap:6px;align-content:start}
+.sig{display:grid;gap:6px;align-content:start;max-width:480px}.sig .lab{font-size:14px;font-stretch:85%;font-weight:650;color:var(--mut)}
 .sigbox{display:grid;place-items:center;width:100%;aspect-ratio:3/1;background:#fff;border:2px dashed #b4bac0;border-radius:12px;padding:8px;color:#5b636b;font-weight:650;font-size:15px}
 .sigbox.done{border-style:solid;border-color:#cfd3d7}.sigbox img{max-width:100%;max-height:100%;object-fit:contain}
 .sigm{margin:0;font-size:14px;color:var(--mut)}
@@ -318,7 +318,7 @@ const OBRA=[['numero','Ficha nº','num'],['data','Data','date'],['interessado','
 const DOS=[['fckF','FCK (MPa)','dec'],['abatNom','Abatimento (cm)','dec'],['abatTol','Tolerância ± (cm)','dec']];
 const TRACO=[['cimento','Cimento'],['areia','Areia'],['p1','P1'],['p2','P2'],['agua','Água'],['aditivo','Aditivo']];
 const ENC=[['chegada','Chegada','time'],['saida','Saída','time'],['fiscal','Fiscal','text','w']];
-const TERMO=[['slumpAut','Item 5.6.2: adição suplementar de água elevando o abatimento para (mm)','dec','w'],['slumpAss','Autorizado por (item 5.6.2)','text'],['descAss','Item 5.7.2: descarga após 2h30 autorizada por','text']];
+const TERMO=[['slumpAut','Abatimento do slump elevado para (mm)','dec'],['slumpAss','Autorizado por','text'],['descAss','Autorizado por','text']];
 const CLIMA=['Sol','Nublado','Chuvoso'],LANC=['Convencional','Bombeado','Submerso'];
 const CG=[{t:'Identificação',f:[['nf','Nota fiscal nº','num'],['bt','B.T. nº','num']]},
  {t:'Horários',w:1,f:[['hMist','Início da mistura','time'],['hCheg','Chegada à obra','time'],['hDi','Início da descarga','time'],['hDt','Término da descarga','time']]},
@@ -329,13 +329,13 @@ const CG=[{t:'Identificação',f:[['nf','Nota fiscal nº','num'],['bt','B.T. nº
  {t:'',w:1,f:[['obs','Observações da carga','area','w']]}];
 const CF=[['nome','Nome / razão social','text','w'],['doc','CNPJ / CPF','text'],['contato','Pessoa de contato','text'],['tel','Telefone','tel'],['email','E-mail','email'],['obs','Observações','area','w']];
 const OF=[['nome','Nome da obra','text','w'],['local','Cidade / local','text'],['central','Central de concreto (padrão)','text'],['endereco','Endereço','text','w'],['respObra','Responsável na obra','text'],['telObra','Telefone do responsável','tel'],['obs','Observações','area','w']];
-const SIG=[['assFiscal','Assinatura do fiscal','fiscal'],['assObra','Assinatura do responsável na obra','respObra']];
+const SIG=[['ass562','Assinatura de quem autorizou o item 5.6.2','slumpAss','Assinatura de quem autorizou'],['ass572','Assinatura de quem autorizou o item 5.7.2','descAss','Assinatura de quem autorizou'],['assFinal','Assinatura final do responsável','respObra','Assinatura do responsável']];
 const isImg=v=>typeof v==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v);
 const HK=['hMist','hCheg','hDi','hDt'],HN=['início da mistura','chegada à obra','início da descarga','término da descarga'];
 const ATTR={text:'type="text" autocomplete="off"',num:'type="text" inputmode="numeric" autocomplete="off"',dec:'type="text" inputmode="decimal" autocomplete="off"',time:'type="time"',date:'type="date"',tel:'type="tel" inputmode="tel" autocomplete="off"',email:'type="email" inputmode="email" autocomplete="off"'};
 
 /* ---------- dados ---------- */
-const base=()=>({numero:'',data:today(),obraId:'',clienteId:'',interessado:'',obra:'',respObra:'',telObra:'',central:'',ref:'',local:'',peca:'',fck:'',volPrev:'',cargasPrev:'',clima:[],fckF:'',abatNom:'',abatTol:'',lanc:'',cimento:'',areia:'',p1:'',p2:'',agua:'',aditivo:'',cargas:[],chegada:'',saida:'',fiscal:'',slumpAut:'',slumpAss:'',descAss:'',assFiscal:null,assObra:null,resp:'',criado:Date.now(),upd:Date.now(),updBy:''});
+const base=()=>({numero:'',data:today(),obraId:'',clienteId:'',interessado:'',obra:'',respObra:'',telObra:'',central:'',ref:'',local:'',peca:'',fck:'',volPrev:'',cargasPrev:'',clima:[],fckF:'',abatNom:'',abatTol:'',lanc:'',cimento:'',areia:'',p1:'',p2:'',agua:'',aditivo:'',cargas:[],chegada:'',saida:'',fiscal:'',slumpAut:'',slumpAss:'',descAss:'',ass562:null,ass572:null,assFinal:null,resp:'',criado:Date.now(),upd:Date.now(),updBy:''});
 const baseC=()=>({nome:'',doc:'',contato:'',tel:'',email:'',obs:'',criado:Date.now(),upd:Date.now(),updBy:''});
 const baseO=()=>({nome:'',clienteId:'',local:'',central:'',endereco:'',respObra:'',telObra:'',obs:'',criado:Date.now(),upd:Date.now(),updBy:''});
 const norm=(v,id)=>{const f={...base(),...obj(v)};f.id=id;f.cargas=Array.isArray(f.cargas)?f.cargas.filter(c=>c&&typeof c==='object').map(c=>({...c})):[];f.clima=Array.isArray(f.clima)?f.clima.map(String):[];SIG.forEach(([k])=>{const a=f[k];f[k]=a&&typeof a==='object'&&!Array.isArray(a)?{...a}:null});return f};
@@ -378,7 +378,7 @@ $('#gObra').innerHTML=`<div class="f w osel"><label for="h_obraSel">Obra cadastr
 $('#gDos').innerHTML=DOS.map(f=>field(f,'')).join('')+chipField('lanc','Lançamento',LANC);
 $('#gTraco').innerHTML=TRACO.map(([k,l])=>field([k,l,'dec'],'')).join('');
 $('#gEnc').innerHTML=ENC.map(f=>field(f,'')).join('');
-$('#gTermo').innerHTML=TERMO.map(f=>field(f,'')).join('');
+$('#gTermo').innerHTML=`<div class="tg"><p class="tgh">Item 5.6.2 · Adição suplementar de água</p><div class="fg">${field(TERMO[0],'')}${field(TERMO[1],'')}</div><div class="sigslot" data-slot="ass562"></div></div><div class="tg"><p class="tgh">Item 5.7.2 · Descarga após 2h30 (duas horas e 30 minutos)</p><div class="fg">${field(TERMO[2],'')}</div><div class="sigslot" data-slot="ass572"></div></div>`;
 
 /* ---------- cálculos e alertas ---------- */
 function rng(f){const a=n(f.abatNom),t=n(f.abatTol);if(a==null||t==null)return null;const k=a<30?10:1;return [Math.round((a-t)*k),Math.round((a+t)*k)]}
@@ -444,9 +444,9 @@ function fillFields(){$$('[data-k]',vEdit).forEach(el=>{el.value=String(cur[el.d
 function fillEditor(){fillFields();renderObraSel();renderResp();syncChips();renderCargas();renderSigs();title();meta()}
 function renderSigs(){
   if(!cur)return;
-  $('#gAss').innerHTML=SIG.map(([k,lab])=>{const a=cur[k],has=!!(a&&a.t);
+  SIG.forEach(([k,,,lab])=>{const slot=vEdit.querySelector(`[data-slot="${k}"]`);if(!slot)return;const a=cur[k],has=!!(a&&a.t);
     const inner=has&&isImg(a.img)?`<img src="${a.img}" alt="Assinatura de ${esc(a.nome)}">`:has?`<span>${cur._noImg?'Assinatura salva no servidor. Conecte-se para ver.':'Carregando assinatura…'}</span>`:'<span>Toque para assinar</span>';
-    return `<div class="sig"><span class="lab">${lab}</span><button type="button" class="sigbox${has?' done':''}" data-sign="${k}" aria-label="${has?'Refazer':'Fazer'} a ${lab.toLowerCase()}">${inner}</button>${has?`<p class="sigm"><b>${esc(a.nome)}</b> · assinado em ${dtBR(a.t)}</p><div class="acts"><button type="button" class="btn sm" data-sign="${k}">Refazer</button><button type="button" class="btn sm danger" data-unsign="${k}">Apagar</button></div>`:''}</div>`}).join('');
+    const html=`<div class="sig"><span class="lab">${lab}</span><button type="button" class="sigbox${has?' done':''}" data-sign="${k}" aria-label="${has?'Refazer':'Fazer'} a ${lab.toLowerCase()}">${inner}</button>${has?`<p class="sigm"><b>${esc(a.nome)}</b> · assinado em ${dtBR(a.t)}</p><div class="acts"><button type="button" class="btn sm" data-sign="${k}">Refazer</button><button type="button" class="btn sm danger" data-unsign="${k}">Apagar</button></div>`:''}</div>`;slot.innerHTML=html});
   const f=cur;if(!f._noImg&&SIG.some(([k])=>f[k]?.t&&!isImg(f[k].img)))ensureFull(f).then(()=>{if(cur===f)renderSigs()});
 }
 async function ensureFull(f){
@@ -670,17 +670,19 @@ function buildPdf(f){
     didParseCell:d=>{if(d.section==='body'&&d.column.index===6){const x=R[d.row.index];if(x&&x.tot>150){d.cell.styles.textColor=[194,45,40];d.cell.styles.fontStyle='bold'}}}});
   let y=doc.lastAutoTable.finalY+3;
   T({startY:y,body:[['Chegada',P(f.chegada),'Saída',P(f.saida),'Fiscal',P(f.fiscal),'Responsável',P(f.resp)]],columnStyles:{0:B,2:B,4:B,6:B}});
-  y=doc.lastAutoTable.finalY+7;if(y+38>203){doc.addPage();y=16}
-  doc.setFontSize(8);doc.setFont('helvetica','bold');const tw=doc.getTextWidth('TERMO DE RESPONSABILIDADE');doc.text('TERMO DE RESPONSABILIDADE',M,y);
+  y=doc.lastAutoTable.finalY+7;if(y+33>202){doc.addPage();y=16}
+  doc.setFontSize(8);doc.setFont('helvetica','bold');doc.setTextColor(20);const tw=doc.getTextWidth('TERMO DE RESPONSABILIDADE');doc.text('TERMO DE RESPONSABILIDADE',M,y);
   doc.setFont('helvetica','normal');doc.text('É de responsabilidade do engenheiro da obra os seguintes itens referentes à NBR 7212.',M+tw+4,y);
-  doc.text(P(`Item 5.6.2 - Adição suplementar de água elevando o abatimento do slump para ${f.slumpAut||'________'} mm. Autorizado - Ass.: ${f.slumpAss||'______________________________'}`),M,y+6);
-  doc.text(P(`Item 5.7.2 - Autorizo a descarga de concreto após 2,5 h (duas horas e 30 minutos). Autorizado - Ass.: ${f.descAss||'______________________________'}`),M,y+12);
-  const ys=y+16,bw=95;
-  [['assFiscal','Fiscal',f.fiscal],['assObra','Responsável na obra',f.respObra]].forEach(([k,lab,def],i)=>{const x=M+20+i*(bw+60),a=f[k];
-    if(a&&isImg(a.img)){const ar=a.w&&a.h?a.w/a.h:3;let h=18,w=h*ar;if(w>bw-10){w=bw-10;h=w/ar}try{doc.addImage(a.img,'PNG',x+(bw-w)/2,ys+15.5-h,w,h,undefined,'FAST')}catch{}}
-    doc.setDrawColor(90);doc.setLineWidth(.3);doc.line(x,ys+16,x+bw,ys+16);
-    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(20);doc.text(P(`${lab}: ${a?.nome||def||''}`),x+bw/2,ys+19.5,{align:'center'});
-    if(a?.t){doc.setFontSize(6.5);doc.setTextColor(110);doc.text(P(`Assinado no app em ${dtBR(a.t)}`),x+bw/2,ys+23,{align:'center'})}});
+  const fw=76,xf=W-M-fw;
+  const sigAt=(a,x,base,w,maxH,cap)=>{
+    if(a&&isImg(a.img)){const ar=a.w&&a.h?a.w/a.h:3;let h=maxH,iw=h*ar;if(iw>w-4){iw=w-4;h=iw/ar}try{doc.addImage(a.img,'PNG',x+(w-iw)/2,base-h-.3,iw,h,undefined,'FAST')}catch{}}
+    doc.setDrawColor(90);doc.setLineWidth(.3);doc.line(x,base+.6,x+w,base+.6);
+    if(cap){doc.setFontSize(6.5);doc.setTextColor(100);doc.text(P(cap),x+w/2,base+3.4,{align:'center'});doc.setFontSize(8);doc.setTextColor(20)}};
+  [[`Item 5.6.2 - Adição suplementar de água elevando o abatimento do slump para ${f.slumpAut||'________'} mm. Autorizado - Ass.:`,f.ass562,f.slumpAss,y+12],
+   ['Item 5.7.2 - Autorizo a descarga de concreto após 2,5 h (duas horas e 30 minutos). Autorizado - Ass.:',f.ass572,f.descAss,y+27]].forEach(([t,a,nm,b])=>{
+    doc.text(P(t),M,b);const xa=M+doc.getTextWidth(P(t))+2,lw=Math.max(30,Math.min(55,xf-6-xa));
+    sigAt(a,xa,b,lw,10,[a?.nome||nm||'',a?.t?dtBR(a.t):''].filter(Boolean).join(' · '))});
+  const af=f.assFinal;sigAt(af,xf,y+22,fw,15,`Responsável: ${af?.nome||f.respObra||''}${af?.t?' · '+dtBR(af.t):''}`);
   doc.setFontSize(6.5);doc.setTextColor(120);doc.text(P(`Gerado em ${dataBR(today())} às ${nowHM()} · Responsável pela ficha: ${f.resp||'-'}`),W-M,204,{align:'right'});
   return doc;
 }
@@ -765,7 +767,7 @@ const relSuffix=()=>(rf.resp!=='Todos'?' - '+(rf.resp||'sem responsavel'):'')+(r
 async function exportXlsx(){
   const list=relSet(false);if(!list.length){toast('Nenhuma ficha nos filtros atuais.');return}
   try{await xlsxLib()}catch{toast('Não foi possível carregar o gerador de planilha. Verifique a internet.');return}
-  const F=list.map(f=>{const t=tot(f);return {'Ficha nº':f.numero,'Data concretagem':dataBR(f.data),'Obra':f.obra,'Cliente':f.interessado,'Local':f.local,'Funcionário':f.resp,'Resp. na obra':f.respObra,'Telefone':f.telObra,'Central':f.central,'FCK (MPa)':f.fck,'Cargas':f.cargas.length,'Volume (m³)':Number(t.v.toFixed(2)),'Água na obra (L)':f.cargas.reduce((s,c)=>s+(n(c.aO)??0),0),'Corpos de prova':f.cargas.reduce((s,c)=>s+(n(c.cp)??0),0),'Alertas':t.al,'Cadastrada em':dtBR(f.criado),'Cadastrada por':f.criadoPor||'','Última alteração':dtBR(f.upd),'Alterada por':f.updBy||'','Assinatura fiscal':f.assFiscal?.t?`${f.assFiscal.nome} em ${dtBR(f.assFiscal.t)}`:'','Assinatura resp. obra':f.assObra?.t?`${f.assObra.nome} em ${dtBR(f.assObra.t)}`:'','Situação':f.excluida?'Na lixeira':'Ativa'}});
+  const F=list.map(f=>{const t=tot(f);return {'Ficha nº':f.numero,'Data concretagem':dataBR(f.data),'Obra':f.obra,'Cliente':f.interessado,'Local':f.local,'Funcionário':f.resp,'Resp. na obra':f.respObra,'Telefone':f.telObra,'Central':f.central,'FCK (MPa)':f.fck,'Cargas':f.cargas.length,'Volume (m³)':Number(t.v.toFixed(2)),'Água na obra (L)':f.cargas.reduce((s,c)=>s+(n(c.aO)??0),0),'Corpos de prova':f.cargas.reduce((s,c)=>s+(n(c.cp)??0),0),'Alertas':t.al,'Cadastrada em':dtBR(f.criado),'Cadastrada por':f.criadoPor||'','Última alteração':dtBR(f.upd),'Alterada por':f.updBy||'','Assinatura item 5.6.2':f.ass562?.t?`${f.ass562.nome} em ${dtBR(f.ass562.t)}`:'','Assinatura item 5.7.2':f.ass572?.t?`${f.ass572.nome} em ${dtBR(f.ass572.t)}`:'','Assinatura final':f.assFinal?.t?`${f.assFinal.nome} em ${dtBR(f.assFinal.t)}`:'','Situação':f.excluida?'Na lixeira':'Ativa'}});
   const C=[];list.forEach(f=>{const R=calc(f);f.cargas.forEach((c,i)=>C.push({'Ficha nº':f.numero,'Obra':f.obra,'Data':dataBR(f.data),'Carga':i+1,'Nota fiscal':c.nf,'B.T.':c.bt,'Início mistura':c.hMist,'Chegada obra':c.hCheg,'Início descarga':c.hDi,'Término descarga':c.hDt,'Temp. (°C)':c.temp,'Volume (m³)':n(c.vol),'Acumulado (m³)':R[i].acum,'Água central (L)':n(c.aC),'Água obra (L)':n(c.aO),'Slump central':n(c.sC),'Slump chegada':n(c.sCh),'Slump após água':n(c.sA),'Moldagem':c.hMold,'CPs':n(c.cp),'Numeração CPs':c.cpN,'Observações':c.obs,'Alertas':R[i].al.join(' | ')}))});
   const X=window.XLSX,wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.json_to_sheet(F),'Fichas');X.utils.book_append_sheet(wb,X.utils.json_to_sheet(C.length?C:[{'Ficha nº':'Sem cargas'}]),'Cargas');
   saveBlob(new Blob([X.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),`Relatorio concretagem${relSuffix()} - ${today()}.xlsx`);toast('Planilha baixada.');

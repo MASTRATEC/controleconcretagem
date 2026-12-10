@@ -146,7 +146,7 @@ export default async (req) => {
         const srv = Math.max(Date.now(), (cur?.data?._srv || 0) + 1);
         const out = { ...item, id, _srv: srv };
         // O app não guarda a imagem das assinaturas no celular; se ela vier sem imagem, mantém a que já está salva.
-        for (const k of ["assFiscal", "assObra"]) {
+        for (const k of ["ass562", "ass572", "assFinal", "assFiscal", "assObra"]) {
           const a = out[k], c = cur?.data?.[k];
           if (a && typeof a === "object" && !a.img && c?.img && a.t === c.t) out[k] = { ...a, img: c.img };
         }
