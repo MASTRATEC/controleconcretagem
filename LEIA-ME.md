@@ -75,6 +75,8 @@ sozinho quando a internet voltar (o indicador no topo mostra "Sem internet · sa
 
 ## Dia a dia
 
+- **Tudo em MAIÚSCULAS:** o que for digitado é gravado em letra maiúscula (menos e-mail e código de acesso), para manter as fichas padronizadas.
+
 - **Abas Fichas, Obras e Clientes** (no topo). Cadastre o cliente, depois a obra ligada a ele
   (dá para criar o cliente na hora, dentro do cadastro da obra).
 - **Na ficha**, escolha a obra em **Obra cadastrada**: cliente, local, central e o responsável na obra

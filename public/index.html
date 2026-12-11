@@ -186,6 +186,7 @@ fieldset.card legend+*{clear:both}
 .f>label,.f>.lab{font-size:14px;font-stretch:85%;font-weight:650;color:var(--mut);line-height:1.2}
 .in{display:flex;gap:6px}
 input,textarea,select{width:100%;min-height:46px;padding:9px 11px;font-size:16px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:inherit}
+input[type=text],input[type=tel],textarea{text-transform:uppercase}input::placeholder,textarea::placeholder{text-transform:none}[data-nocase] input{text-transform:none}
 input:hover,textarea:hover,select:hover{border-color:var(--mut)}textarea{resize:vertical;min-height:64px}
 input[type=time]{font-variant-numeric:tabular-nums}
 .now{flex:none;min-height:46px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:var(--paper);font-size:13px;font-weight:700;color:var(--acc)}
@@ -306,6 +307,11 @@ const dur=m=>m<60?`${m} min`:`${Math.floor(m/60)}h${p2(m%60)}`;
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const clone=o=>JSON.parse(JSON.stringify(o));
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+/* Tudo o que é escrito fica em MAIÚSCULAS (menos e-mail, código de acesso, busca, datas e imagens). */
+const U=v=>String(v??'').toLocaleUpperCase('pt-BR');
+const NOUP=new Set(['id','obraId','clienteId','data','clima','lanc','email','img','_srv']);
+function upObj(o){for(const k in o){if(NOUP.has(k))continue;const v=o[k];if(typeof v==='string')o[k]=U(v);else if(Array.isArray(v)){if(k==='cargas')v.forEach(c=>{if(c&&typeof c==='object')upObj(c)})}else if(v&&typeof v==='object')upObj(v)}return o}
+const upOk=t=>!!t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&(t.type==='text'||t.type==='tel')))&&!t.closest('[data-nocase]');
 const byNome=(a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR');
 const digits=v=>String(v||'').replace(/\D/g,'');
 function fmtTel(v){let d=digits(v);if(d.length>11&&d.startsWith('55'))d=d.slice(2);if(d.length===11)return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;if(d.length===10)return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;return String(v||'').trim()}
@@ -338,9 +344,9 @@ const ATTR={text:'type="text" autocomplete="off"',num:'type="text" inputmode="nu
 const base=()=>({numero:'',data:today(),obraId:'',clienteId:'',interessado:'',obra:'',respObra:'',telObra:'',central:'',ref:'',local:'',peca:'',fck:'',volPrev:'',cargasPrev:'',clima:[],fckF:'',abatNom:'',abatTol:'',lanc:'',cimento:'',areia:'',p1:'',p2:'',agua:'',aditivo:'',cargas:[],chegada:'',saida:'',fiscal:'',slumpAut:'',slumpAss:'',descAss:'',ass562:null,ass572:null,assFinal:null,resp:'',criado:Date.now(),upd:Date.now(),updBy:''});
 const baseC=()=>({nome:'',doc:'',contato:'',tel:'',email:'',obs:'',criado:Date.now(),upd:Date.now(),updBy:''});
 const baseO=()=>({nome:'',clienteId:'',local:'',central:'',endereco:'',respObra:'',telObra:'',obs:'',criado:Date.now(),upd:Date.now(),updBy:''});
-const norm=(v,id)=>{const f={...base(),...obj(v)};f.id=id;f.cargas=Array.isArray(f.cargas)?f.cargas.filter(c=>c&&typeof c==='object').map(c=>({...c})):[];f.clima=Array.isArray(f.clima)?f.clima.map(String):[];SIG.forEach(([k])=>{const a=f[k];f[k]=a&&typeof a==='object'&&!Array.isArray(a)?{...a}:null});return f};
-const normC=(v,id)=>({...baseC(),...obj(v),id});
-const normO=(v,id)=>({...baseO(),...obj(v),id});
+const norm=(v,id)=>{const f={...base(),...obj(v)};f.id=id;f.cargas=Array.isArray(f.cargas)?f.cargas.filter(c=>c&&typeof c==='object').map(c=>({...c})):[];f.clima=Array.isArray(f.clima)?f.clima.map(String):[];SIG.forEach(([k])=>{const a=f[k];f[k]=a&&typeof a==='object'&&!Array.isArray(a)?{...a}:null});return upObj(f)};
+const normC=(v,id)=>upObj({...baseC(),...obj(v),id});
+const normO=(v,id)=>upObj({...baseO(),...obj(v),id});
 const NORM={fichas:norm,clientes:normC,obras:normO};
 const loadMap=(k,fn)=>{const m=obj(LS.get(k,{}));const o={};for(const id in m)o[id]=fn(m[id],id);return o};
 const fichas=loadMap('cc.fichas',norm),clientes=loadMap('cc.clientes',normC),obras=loadMap('cc.obras',normO);
@@ -348,12 +354,12 @@ const col=k=>k==='clientes'?clientes:k==='obras'?obras:fichas;
 const K=(kind,id)=>kind+':'+id;
 const SPLIT=k=>{const i=k.indexOf(':');return i<0?['fichas',k]:[k.slice(0,i),k.slice(i+1)]};
 const mig=a=>new Set((Array.isArray(a)?a:[]).map(k=>String(k).includes(':')?String(k):'fichas:'+k));
-let resps=LS.get('cc.resps',null)||['Giovani','André','Renan'];
+let resps=[...new Set((LS.get('cc.resps',null)||['Giovani','André','Renan']).map(U))];
 let cur=null,openSet=new Set(),filt='Todos',fObra='',q='',awaiting=null,ready=false;
 let key=LS.get('cc.key',''),mode='cloud',net=true,sync=LS.get('cc.sync',{since:0,etag:''})||{since:0,etag:''};
 if(!Object.keys(fichas).length&&!Object.keys(obras).length)sync={since:0,etag:''};
 let awaitTry='';let rf={resp:'Todos',per:'tudo',de:'',ate:'',base:'data',obra:'',cli:'',q:'',lix:false},backTo='lista',hq=Array.isArray(LS.get('cc.hq',[]))?LS.get('cc.hq',[]):[];const lastLog={};
-const eu=()=>LS.get('cc.eu','')||LS.get('cc.last','');
+const eu=()=>U(LS.get('cc.eu','')||LS.get('cc.last',''));
 let pend=mig(LS.get('cc.pend',[])),dels=mig(LS.get('cc.dels',[])),need=new Set(),tSave=null,working=false,writing=null,pulling=false;
 const vList=$('#vList'),vObras=$('#vObras'),vClientes=$('#vClientes'),vRel=$('#vRel'),vEdit=$('#vEdit'),vGate=$('#vGate');
 const VIEWS={lista:vList,obras:vObras,clientes:vClientes,relatorios:vRel};
@@ -513,7 +519,7 @@ function mergeKind(kind,ids,items){
 function merge(d){
   mergeKind('fichas',d.ids,d.fichas);mergeKind('clientes',d.cids,d.clientes);mergeKind('obras',d.oids,d.obras);
   const r=d.config?.responsaveis;
-  if(Array.isArray(r)&&r.length){const nr=r.map(String).filter(Boolean);if(JSON.stringify(nr)!==JSON.stringify(resps)){resps=nr;LS.set('cc.resps',resps);if(cur){renderResp();syncChips()}}}
+  if(Array.isArray(r)&&r.length){const nr=[...new Set(r.map(U).filter(Boolean))];if(JSON.stringify(nr)!==JSON.stringify(resps)){resps=nr;LS.set('cc.resps',resps);if(cur){renderResp();syncChips()}}}
   sync={since:d.now||0,etag:d.etag||''};LS.set('cc.sync',sync);cacheLocal();renderVisible();
 }
 function conflict(kind,loc,srv){
@@ -571,7 +577,7 @@ const go=h=>{if(location.hash==='#'+h)route();else location.hash=h};
 /* ---------- cadastros ---------- */
 let cadSave=null,cadDelete=null;
 function cf([k,l,t,w],v){const id='x_'+k,ctl=t==='area'?`<textarea id="${id}" rows="2">${esc(v)}</textarea>`:`<input id="${id}" ${ATTR[t]} value="${esc(v)}">`;return `<div class="f ${w?'w':''}"><label for="${id}">${l}</label>${ctl}</div>`}
-const xv=k=>($('#x_'+k)?.value||'').trim();
+const xv=k=>{const v=($('#x_'+k)?.value||'').trim();return k==='email'?v:U(v)};
 function openCad(t,html,onSave,onDelete){$('#cadT').textContent=t;$('#cadB').innerHTML=html;$('#cadErr').textContent='';$('#cadDel').hidden=!onDelete;cadSave=onSave;cadDelete=onDelete;$('#cad').showModal();setTimeout(()=>$('#x_nome')?.focus(),60)}
 function editCliente(id,after){
   const c=id?clientes[id]:null,v=c||baseC();
@@ -603,7 +609,7 @@ $('#cadDel').onclick=async()=>{if(cadDelete&&await cadDelete())$('#cad').close()
 
 /* ---------- ações ---------- */
 function newFicha(dupOf,obraId){
-  const f={...base(),id:newId(),_new:true,_numAuto:true,resp:LS.get('cc.last','')};
+  const f={...base(),id:newId(),_new:true,_numAuto:true,resp:U(LS.get('cc.last',''))};
   if(dupOf){['obraId','clienteId','interessado','obra','respObra','telObra','central','ref','local','fck','fckF','abatNom','abatTol','lanc','cimento','areia','p1','p2','agua','aditivo','fiscal','resp'].forEach(k=>f[k]=clone(dupOf[k]??''));delete f._new}
   if(obraId&&obras[obraId])applyObra(f,obras[obraId]);
   f.numero=nextNum(f.obra,f.id);if(!f.fiscal&&f.resp)f.fiscal=f.resp;
@@ -623,7 +629,7 @@ function resumo(f){
   if(f.interessado)L.push(`Cliente: ${f.interessado}`);
   if(f.respObra||f.telObra)L.push(`Responsável na obra: ${f.respObra||'—'}${f.telObra?' · '+f.telObra:''}`);
   L.push(`Data: ${dataBR(f.data)||'—'} · Responsável: ${f.resp||'—'}`);
-  L.push([f.fckF||f.fck?`FCK ${f.fckF||f.fck} MPa`:'',f.abatNom?`Abatimento ${f.abatNom}${f.abatTol?' ± '+f.abatTol:''} cm`:'',f.lanc].filter(Boolean).join(' · ')||'');
+  L.push([f.fckF||f.fck?`FCK ${f.fckF||f.fck} MPa`:'',f.abatNom?`Abatimento ${f.abatNom}${f.abatTol?' ± '+f.abatTol:''} cm`:'',U(f.lanc)].filter(Boolean).join(' · ')||'');
   L.push(`Cargas: ${f.cargas.length}${f.cargasPrev?' de '+f.cargasPrev:''} · Volume: ${fmt(tot)}${f.volPrev?' de '+f.volPrev:''} m³`);
   L.push(`Água adicionada na obra: ${fmtA(ag)} L · Corpos de prova: ${fmtA(cps)}`);
   if(f.chegada||f.saida)L.push(`Chegada ${f.chegada||'—'} · Saída ${f.saida||'—'}`);
@@ -654,10 +660,10 @@ function buildPdf(f){
     ['Resp. na obra',P(f.respObra),'Telefone',P(f.telObra)],
     ['Central de concreto',P(f.central),'Ref.',P(f.ref)],['FCK (MPa)',P(f.fck),'Local',P(f.local)],
     ['Volume prev. (m3)',P(f.volPrev),'Data',dataBR(f.data)],['Peça concretada',{content:P(f.peca),colSpan:3}],
-    ['Clima',P(f.clima.join(', ')),'Nº de cargas previstas',P(f.cargasPrev)]]});
+    ['Clima',P(U(f.clima.join(', '))),'Nº de cargas previstas',P(f.cargasPrev)]]});
   const y1=doc.lastAutoTable.finalY;
   T({startY:23,margin:{left:M+lw+4,right:M},head:[[{content:'DOSAGEM DO CONCRETO FORNECIDO',colSpan:6}]],headStyles:{fillColor:225,textColor:20,halign:'center',fontStyle:'bold'},body:[
-    [{content:'FCK (MPa)',colSpan:2,styles:B},P(f.fckF),{content:'Lançamento',colSpan:2,styles:B},P(f.lanc)],
+    [{content:'FCK (MPa)',colSpan:2,styles:B},P(f.fckF),{content:'Lançamento',colSpan:2,styles:B},P(U(f.lanc))],
     [{content:'Abatimento (cm)',colSpan:2,styles:B},P(f.abatNom?f.abatNom+(f.abatTol?' ± '+f.abatTol:''):''),{content:'',colSpan:3}],
     TRACO.map(t=>({content:t[1],styles:{...B,halign:'center'}})),TRACO.map(t=>({content:P(f[t[0]]),styles:{halign:'center'}}))]});
   const y2=doc.lastAutoTable.finalY,H=(c,o={})=>({content:c,...o});
@@ -709,7 +715,7 @@ async function importBackup(file){
     if(M[id]){s++;return}const x=NORM[kind](v,id);delete x._srv;M[id]=x;need.add(K(kind,id));a++});return [a,s]};
   const fl=Array.isArray(d)?d:Array.isArray(d?.fichas)?d.fichas:d&&typeof d==='object'&&d.cargas?[d]:[];
   const c=imp('clientes',d?.clientes),o=imp('obras',d?.obras),f=imp('fichas',fl);
-  if(Array.isArray(d?.responsaveis)&&d.responsaveis.length){const r=[...new Set([...resps,...d.responsaveis.map(String).filter(Boolean)])];if(r.length!==resps.length){resps=r;saveResps()}}
+  if(Array.isArray(d?.responsaveis)&&d.responsaveis.length){const r=[...new Set([...resps,...d.responsaveis.map(U).filter(Boolean)])];if(r.length!==resps.length){resps=r;saveResps()}}
   cacheLocal();renderVisible();flush();
   const parts=[[f[0],'ficha','fichas'],[o[0],'obra','obras'],[c[0],'cliente','clientes']].filter(x=>x[0]).map(([k,s,p])=>`${k} ${k===1?s:p}`);
   const sk=f[1]+o[1]+c[1];toast(parts.length?`Importado: ${parts.join(', ')}.${sk?` ${sk} já existia${sk===1?'':'m'}.`:''}`:'Nada novo no arquivo.');
@@ -755,7 +761,7 @@ async function showHist(f){
   let items=[],off=false;try{if(mode==='cloud'&&key){const {s,d}=await api('/hist/'+encodeURIComponent(f.id));if(s===200&&Array.isArray(d.hist))items=d.hist}}catch{off=true}
   items=items.concat(hq.filter(h=>h.id===f.id)).sort((a,b)=>b.t-a.t);
   if(!$('#dlg').open||!$('#hLoad'))return;
-  $('#hLoad').outerHTML=(off?'<p class="note" style="margin-top:12px">Sem internet: mostrando só o que foi feito neste aparelho.</p>':'')+(items.length?`<ul class="rl" style="margin-top:12px">${items.map(h=>`<li style="display:block;padding:8px 12px"><b>${esc(HA[h.a]||h.a)}</b>${h.n>1?` <span class="meta">(${h.n} edições)</span>`:''}<br><span class="meta">${dtBR(h.t)}${h.por?' · '+esc(h.por):''}${h.nota?' · '+esc(h.nota):''}</span></li>`).join('')}</ul>`:'<p class="meta" style="margin-top:12px">Nenhum registro no histórico. O histórico começou a ser gravado nesta versão do app.</p>');
+  $('#hLoad').outerHTML=(off?'<p class="note" style="margin-top:12px">Sem internet: mostrando só o que foi feito neste aparelho.</p>':'')+(items.length?`<ul class="rl" style="margin-top:12px">${items.map(h=>`<li style="display:block;padding:8px 12px"><b>${esc(HA[h.a]||h.a)}</b>${h.n>1?` <span class="meta">(${h.n} edições)</span>`:''}<br><span class="meta">${dtBR(h.t)}${h.por?' · '+esc(U(h.por)):''}${h.nota?' · '+esc(h.nota):''}</span></li>`).join('')}</ul>`:'<p class="meta" style="margin-top:12px">Nenhum registro no histórico. O histórico começou a ser gravado nesta versão do app.</p>');
 }
 const loadLib=(urls,ok)=>loadAny(urls).then(()=>{if(!ok())throw new Error('lib')});
 let libX=null,libZ=null;
@@ -809,7 +815,7 @@ function exportSig(){
 $('#sigClr').onclick=()=>{strokes=[];stk=null;$('#sigHint').hidden=false;redraw()};
 $('#sigNo').onclick=()=>$('#sigDlg').close();
 $('#sigOk').onclick=()=>{
-  if(!cur||!sigK)return;const nome=$('#sigNome').value.trim();
+  if(!cur||!sigK)return;const nome=U($('#sigNome').value.trim());
   if(!strokes.some(s=>s.length))return void($('#sigErr').textContent='Assine no quadro antes de salvar.');
   if(!nome)return void($('#sigErr').textContent='Informe o nome de quem assina.');
   const [k,lab,fld]=SIG.find(x=>x[0]===sigK);cur[k]={...exportSig(),nome,t:Date.now(),por:eu()};
@@ -820,12 +826,17 @@ async function unsign(k){if(!cur?.[k])return;const [,lab]=SIG.find(x=>x[0]===k);
   cur[k]=null;touch();logHist(cur.id,'removeu assinatura',lab);renderSigs()}
 
 /* ---------- eventos ---------- */
+function upField(t){const v=t.value,u=U(v);if(u===v)return;const a=t.selectionStart,b=t.selectionEnd;t.value=u;try{if(a!=null&&u.length===v.length)t.setSelectionRange(a,b)}catch{}}
+document.addEventListener('focusin',e=>{if(upOk(e.target))e.target.setAttribute('autocapitalize','characters')},true);
+document.addEventListener('input',e=>{if(upOk(e.target)&&!e.isComposing)upField(e.target)},true);
+document.addEventListener('compositionend',e=>{const t=e.target;if(upOk(t)&&t.value!==U(t.value)){upField(t);t.dispatchEvent(new Event('input',{bubbles:true}))}},true);
+document.addEventListener('change',e=>{if(upOk(e.target))upField(e.target)},true);
 const onInput=e=>{const t=e.target;if(!cur)return;
   if(t.dataset.k){if(e.type==='change'&&t.type==='tel'){const v=fmtTel(t.value);if(v!==t.value)t.value=v}
-    const k=t.dataset.k;if(cur[k]===t.value)return;cur[k]=t.value;
+    const k=t.dataset.k,val=upOk(t)?U(t.value):t.value;if(cur[k]===val)return;cur[k]=val;
     if(k==='numero')delete cur._numAuto;if(k==='numero'||k==='obra')title();if(k==='telObra')telLinks();
     refreshAll();touch()}
-  else if(t.dataset.c){const c=cur.cargas[+t.dataset.i];if(c&&c[t.dataset.c]!==t.value){c[t.dataset.c]=t.value;refreshAll();touch()}}};
+  else if(t.dataset.c){const c=cur.cargas[+t.dataset.i],val=upOk(t)?U(t.value):t.value;if(c&&c[t.dataset.c]!==val){c[t.dataset.c]=val;refreshAll();touch()}}};
 vEdit.addEventListener('input',onInput);vEdit.addEventListener('change',onInput);
 $('#h_obraSel').addEventListener('change',e=>{if(!cur)return;const o=obras[e.target.value];if(o){applyObra(cur,o);fillFields();title();toast('Dados da obra preenchidos.')}else cur.obraId='';touch()});
 $('#cargas').addEventListener('toggle',e=>{const d=e.target;if(!d.matches?.('.carga'))return;const i=+d.dataset.i;d.open?openSet.add(i):openSet.delete(i)},true);
@@ -888,7 +899,7 @@ $('#manage').onclick=()=>{
   <p class="dsec">Backup</p><div class="acts"><button type="button" class="btn" id="bExp">Baixar backup</button><label class="btn" for="bImp">Importar backup</label><input type="file" id="bImp" accept=".json,application/json" hidden></div>
   <p class="dsec">Acesso</p><button type="button" class="btn" id="bOut">Sair deste aparelho</button>`};
   ask('Configurações','','Fechar',false,true);draw();
-  const add=()=>{const i=$('#rNew'),v=i.value.trim();if(!v)return;if(!resps.some(r=>r.toLowerCase()===v.toLowerCase())){resps=[...resps,v];saveResps()}draw();$('#rNew').focus()};
+  const add=()=>{const i=$('#rNew'),v=U(i.value.trim());if(!v)return;if(!resps.some(r=>r.toLowerCase()===v.toLowerCase())){resps=[...resps,v];saveResps()}draw();$('#rNew').focus()};
   $('#dB').onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.id==='rAdd')add();
     else if(b.dataset.eu){LS.set('cc.eu',b.dataset.eu);draw();toast(`Este aparelho agora registra as alterações como ${b.dataset.eu}.`)}
