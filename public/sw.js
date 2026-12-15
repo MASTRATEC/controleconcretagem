@@ -1,6 +1,6 @@
 // Guarda o app no aparelho para abrir mesmo sem internet. As fichas ficam no localStorage e na API.
-const C = 'concretagem-v1';
-const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
+const C = 'concretagem-v2';
+const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/logo-branco.png', '/logo-azul.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(C).then((c) => c.addAll(SHELL)));
   self.skipWaiting();

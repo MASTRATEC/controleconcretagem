@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Controle de Concretagem</title>
 <meta name="description" content="Ficha digital de Controle de Concretagem: dados da obra, dosagem, cargas, alertas e PDF.">
-<meta name="theme-color" content="#2b3035">
+<meta name="theme-color" content="#014462">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="icon" href="/icons/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -21,9 +21,9 @@
    PICTURE: o formulário vivo; cada carga é uma linha da tabela que vira cartão no celular.
    COLOUR and TYPE: grafite de concreto no topo, papel branco, cobalto para ação, vermelho só para alerta; Archivo condensado nos rótulos.
    LAYOUT: barra fixa, lista de fichas e ficha em seções empilhadas; no computador obra e dosagem lado a lado. */
-:root{color-scheme:light;--bg:#ededea;--paper:#fff;--ink:#15181b;--mut:#59616a;--line:#d2d5d8;--field:#fbfbfa;--top:#2b3035;--acc:#1d5bd8;--accbg:#e8eefc;--bad:#c22d28;--badbg:#fdeceb;--warn:#8f5400;--warnbg:#fff2d9}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121518;--paper:#1c2024;--ink:#e8ebed;--mut:#9ca5ad;--line:#333a40;--field:#15181b;--top:#0b0d0f;--acc:#7ea8ff;--accbg:#1a2645;--bad:#ff8078;--badbg:#3b1c1a;--warn:#f2b45a;--warnbg:#3a2a10}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#121518;--paper:#1c2024;--ink:#e8ebed;--mut:#9ca5ad;--line:#333a40;--field:#15181b;--top:#0b0d0f;--acc:#7ea8ff;--accbg:#1a2645;--bad:#ff8078;--badbg:#3b1c1a;--warn:#f2b45a;--warnbg:#3a2a10}
+:root{color-scheme:light;--bg:#ededea;--paper:#fff;--ink:#15181b;--mut:#59616a;--line:#d2d5d8;--field:#fbfbfa;--top:#014462;--acc:#0a6c96;--accbg:#e2f0f6;--bad:#c22d28;--badbg:#fdeceb;--warn:#8f5400;--warnbg:#fff2d9}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121518;--paper:#1c2024;--ink:#e8ebed;--mut:#9ca5ad;--line:#333a40;--field:#15181b;--top:#012c40;--acc:#6cc4ea;--accbg:#0f2f3d;--bad:#ff8078;--badbg:#3b1c1a;--warn:#f2b45a;--warnbg:#3a2a10}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121518;--paper:#1c2024;--ink:#e8ebed;--mut:#9ca5ad;--line:#333a40;--field:#15181b;--top:#012c40;--acc:#6cc4ea;--accbg:#0f2f3d;--bad:#ff8078;--badbg:#3b1c1a;--warn:#f2b45a;--warnbg:#3a2a10}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
 h1,h2,legend{font-stretch:78%;font-weight:760;line-height:1.05;text-wrap:balance;margin:0}
@@ -38,12 +38,14 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 
 <style>
 .top{position:sticky;top:0;z-index:20;background:var(--top);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px max(4vw,14px);min-height:58px}
-.brand{background:none;border:0;padding:6px 0;display:flex;align-items:baseline;gap:10px;color:#fff;text-align:left;flex-wrap:wrap;row-gap:0}
+.brand{background:none;border:0;padding:6px 0;display:flex;align-items:center;gap:14px;color:#fff;text-align:left;flex-wrap:wrap;row-gap:0}
+.brand img{display:block;height:40px;width:auto}.brand span{border-left:1px solid rgba(255,255,255,.35);padding-left:14px}
+@media(max-width:700px){.brand img{height:32px}}
 .brand b{font-size:22px;font-weight:820;letter-spacing:-.01em}.brand b i{font-style:normal;font-weight:520}
 .brand span{font-size:14px;font-stretch:80%;opacity:.8}
 .tabs{display:flex;gap:4px;margin-left:10px}
 .tabs button{background:transparent;border:0;color:#d5dbe0;min-height:44px;padding:0 16px;border-radius:9px;font-weight:650;font-size:15px}
-.tabs button:hover{background:rgba(255,255,255,.1)}.tabs button[aria-current=page]{background:#fff;color:#1b1f23}
+.tabs button:hover{background:rgba(255,255,255,.1)}.tabs button[aria-current=page]{background:#fff;color:#014462}
 body.gated .tabs{display:none}
 .sync{margin-left:auto;font-size:13px;font-stretch:85%;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.12);white-space:nowrap}
 .sync::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#9fb4c8;margin-right:7px;vertical-align:1px}
@@ -55,7 +57,7 @@ body.gated .tabs{display:none}
   body.editing .tabs{display:none}body.editing .hact{display:flex}body.editing .ehead .row{display:none}body.editing .carga{scroll-margin-top:128px}}
 </style>
 <header class="top">
-  <button type="button" class="brand" id="home" aria-label="Ir para a lista de fichas"><b>MASTRA<i>TEC</i></b><span>Controle de concretagem</span></button>
+  <button type="button" class="brand" id="home" aria-label="Ir para a lista de fichas"><img src="/logo-branco.png" alt="Mastratec Controle Tecnológico" width="720" height="102"><span>Controle de concretagem</span></button>
   <nav class="tabs" id="tabs" aria-label="Seções do app"><button type="button" data-tab="lista" aria-current="page">Fichas</button><button type="button" data-tab="obras">Obras</button><button type="button" data-tab="clientes">Clientes</button><button type="button" data-tab="relatorios">Relatórios</button></nav>
   <span id="sync" class="sync" role="status">Carregando…</span>
   <div class="hact"><button type="button" class="btn" id="hBack">← Fichas</button><button type="button" class="btn pri" id="addC2">+ Nova carga</button></div>
@@ -64,7 +66,7 @@ body.gated .tabs{display:none}
 <style>
 .btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);font-weight:620;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 .btn:hover{border-color:var(--mut)}a.btn{text-decoration:none;color:inherit}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-:root[data-theme=dark] .btn.pri{color:#0b1530}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.pri{color:#0b1530}}
+:root[data-theme=dark] .btn.pri{color:#032231}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.pri{color:#032231}}
 .btn.danger{color:var(--bad)}.btn.danger.solid{background:var(--bad);border-color:var(--bad);color:#fff}
 .btn.sm{min-height:40px;font-size:14px}.btn.wide{width:100%;min-height:52px;font-size:17px}
 .lnk{background:none;border:0;color:var(--acc);font-weight:600;padding:10px 0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
@@ -562,7 +564,7 @@ function gate(msg){hideAll();vGate.hidden=false;document.body.classList.remove('
 function setTab(t){$$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'))}
 function leaveFicha(){if(cur){flushNow();if(cur._new)delete fichas[cur.id]}cur=null}
 function showView(name){leaveFicha();backTo=name;document.body.classList.remove('editing');hideAll();VIEWS[name].hidden=false;setTab(name);RENDER[name]()}
-function openFicha(id){if(cur&&cur.id!==id)leaveFicha();cur=fichas[id];const bl=backTo==='relatorios'?'← Relatórios':'← Fichas';$('#back').textContent=bl;$('#hBack').textContent=bl;setTimeout(()=>libs().catch(()=>{}),1500);openSet=new Set(cur.cargas.length?[cur.cargas.length-1]:[]);fillEditor();hideAll();vEdit.hidden=false;setTab(backTo==='relatorios'?'relatorios':'lista');document.body.classList.add('editing');window.scrollTo(0,0)}
+function openFicha(id){if(cur&&cur.id!==id)leaveFicha();cur=fichas[id];const bl=backTo==='relatorios'?'← Relatórios':'← Fichas';$('#back').textContent=bl;$('#hBack').textContent=bl;setTimeout(()=>{libs().catch(()=>{});logoP()},1500);openSet=new Set(cur.cargas.length?[cur.cargas.length-1]:[]);fillEditor();hideAll();vEdit.hidden=false;setTab(backTo==='relatorios'?'relatorios':'lista');document.body.classList.add('editing');window.scrollTo(0,0)}
 function route(){
   if(!vGate.hidden)return;
   const h=decodeURIComponent(location.hash.slice(1));awaiting=null;
@@ -646,12 +648,14 @@ const loadJs=src=>new Promise((ok,no)=>{const s=document.createElement('script')
 const loadAny=async a=>{for(let i=0;i<a.length;i++){try{return await loadJs(a[i])}catch(e){if(i===a.length-1)throw e}}};
 let libP=null;const libs=()=>libP||(libP=(async()=>{if(!window.jspdf)await loadAny(['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js']);await loadAny(['https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js','https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js'])})().catch(e=>{libP=null;throw e}));
 const P=s=>String(s??'').replace(/[–—]/g,'-').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/•/g,'-').replace(/[^\x00-\xFF]/g,'');
+let LOGO=null,logoPr=null;
+const logoP=()=>logoPr||(logoPr=fetch('/logo-azul.png').then(r=>r.ok?r.blob():Promise.reject()).then(b=>new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(b)})).then(d=>LOGO=d).catch(()=>{logoPr=null;return null}));
 function buildPdf(f){
   const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),W=297,M=10,R=calc(f);
   const S={fontSize:8,cellPadding:1.3,lineColor:110,lineWidth:.2,textColor:20,valign:'middle'},B={fontStyle:'bold',fillColor:238};
   const T=o=>doc.autoTable({theme:'grid',styles:S,margin:{left:M,right:M},...o});
-  doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('MASTRATEC',M,15);
-  doc.setFont('helvetica','normal');doc.setFontSize(7);doc.text('CONTROLE TECNOLÓGICO',M,19.5);
+  let lg=false;if(LOGO){try{doc.addImage(LOGO,'PNG',M,8,62,62*198/1400,undefined,'FAST');lg=true}catch{}}
+  if(!lg){doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('MASTRATEC',M,15);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.text('CONTROLE TECNOLÓGICO',M,19.5)}
   doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('CONTROLE DE CONCRETAGEM',W/2,15,{align:'center'});
   doc.setFontSize(11);doc.text(P('Ficha nº '+(f.numero||'-')),W-M,15,{align:'right'});
   const lw=(W-2*M)*.6;
@@ -696,6 +700,7 @@ async function pdf(f){
   f=f||cur;if(!f)return;
   if(!await ensureFull(f))toast('Sem internet: as assinaturas desenhadas não vão sair neste PDF.');
   try{await libs()}catch{toast('Não foi possível carregar o gerador de PDF. Verifique a internet e tente de novo.');return}
+  await logoP();
   const name=P(`Ficha ${f.numero||''} - ${f.obra||'obra'} - ${dataBR(f.data).replace(/\//g,'-')}`).replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()+'.pdf';
   const doc=buildPdf(f);if(!f._new){logHist(f.id,'gerou PDF');flush()}
   try{const file=new File([doc.output('blob')],name,{type:'application/pdf'});
@@ -782,7 +787,7 @@ async function exportZip(){
   const list=relSet(false);if(!list.length){toast('Nenhuma ficha nos filtros atuais.');return}
   if(list.length>60&&!await ask(`Gerar ${list.length} PDFs?`,'<p>Pode levar um minuto. Mantenha esta tela aberta.</p>','Gerar'))return;
   toast(`Gerando ${list.length} ${list.length===1?'PDF':'PDFs'}…`);
-  try{await Promise.all([libs(),zipLib()])}catch{toast('Não foi possível carregar o gerador de PDF. Verifique a internet.');return}
+  try{await Promise.all([libs(),zipLib(),logoP()])}catch{toast('Não foi possível carregar o gerador de PDF. Verifique a internet.');return}
   const z=new window.JSZip(),used=new Set();
   for(let i=0;i<list.length;i++){const f=list[i];await ensureFull(f);let nm=fileName(f);if(used.has(nm))nm+=' '+f.id.slice(-4);used.add(nm);z.file(nm+'.pdf',buildPdf(f).output('arraybuffer'));if(i%10===9)await new Promise(r=>setTimeout(r,0))}
   saveBlob(await z.generateAsync({type:'blob'}),`Fichas PDF${relSuffix()} - ${today()}.zip`);toast('ZIP com os PDFs baixado.');
