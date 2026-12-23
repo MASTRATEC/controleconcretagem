@@ -47,6 +47,9 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .tabs button{background:transparent;border:0;color:#d5dbe0;min-height:44px;padding:0 16px;border-radius:9px;font-weight:650;font-size:15px}
 .tabs button:hover{background:rgba(255,255,255,.1)}.tabs button[aria-current=page]{background:#fff;color:#014462}
 body.gated .tabs{display:none}
+.ubtn{margin-left:auto;background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;min-height:36px;padding:0 12px;font-weight:700;font-size:13px}
+body.gated .ubtn{display:none}.ubtn:not([hidden])+.sync{margin-left:0}
+body:not(.adm) .admonly{display:none!important}
 .sync{margin-left:auto;font-size:13px;font-stretch:85%;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.12);white-space:nowrap}
 .sync::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#9fb4c8;margin-right:7px;vertical-align:1px}
 .sync.ok::before{background:#8fd3ff}.sync.warn{background:#5a4214}.sync.warn::before{background:#ffb648}
@@ -59,6 +62,7 @@ body.gated .tabs{display:none}
 <header class="top">
   <button type="button" class="brand" id="home" aria-label="Ir para a lista de fichas"><img src="/logo-branco.png" alt="Mastratec Controle Tecnológico" width="720" height="102"><span>Controle de concretagem</span></button>
   <nav class="tabs" id="tabs" aria-label="Seções do app"><button type="button" data-tab="lista" aria-current="page">Fichas</button><button type="button" data-tab="obras">Obras</button><button type="button" data-tab="clientes">Clientes</button><button type="button" data-tab="relatorios">Relatórios</button></nav>
+  <button type="button" id="userBtn" class="ubtn" hidden aria-label="Usuário conectado e configurações"></button>
   <span id="sync" class="sync" role="status">Carregando…</span>
   <div class="hact"><button type="button" class="btn" id="hBack">← Fichas</button><button type="button" class="btn pri" id="addC2">+ Nova carga</button></div>
 </header>
@@ -102,9 +106,10 @@ button.fi:hover{border-color:var(--mut);border-left-color:var(--acc)}
 <section id="vGate" class="band gate" hidden aria-labelledby="gTitle">
   <div class="card gcard">
     <h1 id="gTitle">Entrar</h1>
-    <p class="meta">Digite o código de acesso da equipe. Ele fica salvo neste aparelho, então só precisa digitar uma vez.</p>
-    <form id="gForm" style="margin-top:16px"><label for="gKey" class="lab" style="font-weight:650;color:var(--mut);font-size:14px">Código de acesso</label>
-      <div class="in"><input id="gKey" type="password" autocomplete="current-password" required><button class="btn pri" type="submit">Entrar</button></div>
+    <p class="meta">Entre com seu usuário e senha. O acesso fica salvo neste aparelho.</p>
+    <form id="gForm" style="margin-top:16px;display:grid;gap:12px">
+      <div class="f"><label for="gUser">Usuário</label><input id="gUser" type="text" autocomplete="username" required></div>
+      <div class="f"><label for="gKey">Senha</label><div class="in"><input id="gKey" type="password" autocomplete="current-password" required><button class="btn pri" type="submit">Entrar</button></div></div>
       <p id="gErr" class="gerr" role="alert"></p></form>
   </div>
 </section>
@@ -177,7 +182,16 @@ button.fi:hover{border-color:var(--mut);border-left-color:var(--acc)}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2.4vw,24px);margin:0 0 16px;min-inline-size:0}
 fieldset.card legend,.card>h2{float:left;width:100%;padding:0 0 12px;margin:0 0 16px;border-bottom:2px solid var(--ink)}
-fieldset.card legend+*{clear:both}
+fieldset.card legend~*,.card>h2~*{clear:both}
+.geo{display:grid;gap:14px}.geo .fg{align-items:end}.geo .meta b{color:var(--ink)}
+.mintools{display:flex;justify-content:flex-end;gap:18px;margin:-6px 0 6px}.mintools .lnk{min-height:40px;padding:6px 0}
+.tog{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;font:inherit;color:inherit}
+.tog:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:6px}
+.chev{flex:none;width:11px;height:11px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg);margin:0 6px 4px 0;transition:transform .2s}
+.min .chev{transform:rotate(-45deg);margin-bottom:0}
+.secsum{display:none;margin:0;color:var(--mut);font-size:15px;font-weight:600}.min .secsum{display:block}
+.min>:not(legend):not(h2):not(.chead):not(.secsum){display:none!important}
+.min>legend,.min>h2{border-bottom:0!important;margin-bottom:6px!important;padding-bottom:0!important}.min .chead{border-bottom:0;margin-bottom:0;padding-bottom:0}
 .resp{border-width:2px}.resp.need{border-color:var(--bad)}.resp .hint{display:none;color:var(--bad);font-weight:600;margin:10px 0 0}.resp.need .hint{display:block}
 .resp h2{border:0;padding:0;margin:0 0 14px;float:none}
 .grid2{display:grid;gap:0 16px}@media(min-width:980px){.grid2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
@@ -213,15 +227,17 @@ input[type=time]{font-variant-numeric:tabular-nums}
     </div>
   </div>
   <p id="lixNote" class="note" hidden>Esta ficha está na lixeira. Ela não aparece na lista de fichas. <button type="button" class="btn sm" id="restore" style="margin-left:6px">Restaurar ficha</button></p>
-  <div id="respBox" class="card resp">
-    <h2>Responsável por esta ficha</h2>
+  <div class="mintools"><button type="button" class="lnk" id="minAll">Recolher tudo</button><button type="button" class="lnk" id="maxAll">Abrir tudo</button></div>
+  <div id="respBox" class="card resp" data-sec="resp">
+    <h2><button type="button" class="tog" data-tog="resp" aria-expanded="true"><span>Responsável por esta ficha</span><i class="chev" aria-hidden="true"></i></button></h2><p class="secsum" data-sum="resp"></p>
     <div id="respChips" class="chips big" role="group" aria-label="Responsável pela ficha"></div>
     <p class="hint">Escolha quem está preenchendo a ficha.</p>
   </div>
   <div class="grid2">
-    <fieldset class="card"><legend>Dados da obra</legend><div id="gObra" class="fg"></div></fieldset>
-    <fieldset class="card"><legend>Dosagem do concreto fornecido</legend><div id="gDos" class="fg"></div><p class="sub">Traço por carga</p><div id="gTraco" class="fg six"></div></fieldset>
+    <fieldset class="card" data-sec="obra"><legend><button type="button" class="tog" data-tog="obra" aria-expanded="true"><span>Dados da obra</span><i class="chev" aria-hidden="true"></i></button></legend><p class="secsum" data-sum="obra"></p><div id="gObra" class="fg"></div></fieldset>
+    <fieldset class="card" data-sec="dos"><legend><button type="button" class="tog" data-tog="dos" aria-expanded="true"><span>Dosagem do concreto fornecido</span><i class="chev" aria-hidden="true"></i></button></legend><p class="secsum" data-sum="dos"></p><div id="gDos" class="fg"></div><p class="sub">Traço por carga</p><div id="gTraco" class="fg six"></div></fieldset>
   </div>
+  <fieldset class="card" data-sec="geo"><legend><button type="button" class="tog" data-tog="geo" aria-expanded="true"><span>Deslocamento</span><i class="chev" aria-hidden="true"></i></button></legend><p class="secsum" data-sum="geo"></p><div id="gGeo" class="geo"></div></fieldset>
 
 <style>
 .chead{display:flex;flex-wrap:wrap;gap:14px;align-items:end;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:16px}
@@ -248,12 +264,12 @@ input[type=time]{font-variant-numeric:tabular-nums}
 .gf.gt{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
 .cact{margin-top:16px;display:flex;justify-content:flex-end}
 </style>
-  <section class="card" aria-labelledby="cTitle">
-    <div class="chead"><h2 id="cTitle" style="border:0;padding:0;margin:0;float:none">Cargas</h2><div id="sum" class="sum"></div></div>
+  <section class="card" aria-labelledby="cTitle" data-sec="cargas">
+    <div class="chead"><h2 id="cTitle" style="border:0;padding:0;margin:0;float:none;flex:1 1 100%"><button type="button" class="tog" data-tog="cargas" aria-expanded="true"><span>Cargas</span><i class="chev" aria-hidden="true"></i></button></h2><div id="sum" class="sum"></div></div>
     <div id="cargas"></div>
     <button type="button" id="addC" class="btn pri wide">+ Adicionar carga</button>
   </section>
-  <fieldset class="card"><legend>Encerramento</legend><div id="gEnc" class="fg"></div>
+  <fieldset class="card" data-sec="enc"><legend><button type="button" class="tog" data-tog="enc" aria-expanded="true"><span>Encerramento</span><i class="chev" aria-hidden="true"></i></button></legend><p class="secsum" data-sum="enc"></p><div id="gEnc" class="fg"></div>
     <p class="sub">Termo de responsabilidade (NBR 7212)</p><div id="gTermo" class="tgs"></div>
     <p class="sub">Assinatura final</p><div class="sigslot" data-slot="assFinal" style="margin-top:10px"></div></fieldset>
 </section>
@@ -320,7 +336,7 @@ function fmtTel(v){let d=digits(v);if(d.length>11&&d.startsWith('55'))d=d.slice(
 const waNum=v=>{let d=digits(v);if(d.length===10||d.length===11)d='55'+d;return d};
 const dtBR=ms=>{if(!ms)return '—';const d=new Date(ms);return `${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`};
 const ymd=ms=>{if(!ms)return '';const d=new Date(ms);return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`};
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const LS={off:false,get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){if(LS.off&&/^cc\.(fichas|clientes|obras|sync|pend|dels|hq|cfg|rota)$/.test(k))return;try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
 const OBRA=[['numero','Ficha nº','num'],['data','Data','date'],['interessado','Interessado (cliente)','text','w'],['obra','Obra','text','w'],['respObra','Responsável na obra','text'],['telObra','Telefone do responsável','tel'],['central','Central de concreto','text'],['ref','Ref.','text'],['local','Local','text'],['peca','Peça concretada','text'],['fck','FCK (MPa)','dec'],['volPrev','Volume previsto (m³)','dec'],['cargasPrev','Nº de cargas previstas','num']];
 const DOS=[['fckF','FCK (MPa)','dec'],['abatNom','Abatimento (cm)','dec'],['abatTol','Tolerância ± (cm)','dec']];
@@ -343,7 +359,7 @@ const HK=['hMist','hCheg','hDi','hDt'],HN=['início da mistura','chegada à obra
 const ATTR={text:'type="text" autocomplete="off"',num:'type="text" inputmode="numeric" autocomplete="off"',dec:'type="text" inputmode="decimal" autocomplete="off"',time:'type="time"',date:'type="date"',tel:'type="tel" inputmode="tel" autocomplete="off"',email:'type="email" inputmode="email" autocomplete="off"'};
 
 /* ---------- dados ---------- */
-const base=()=>({numero:'',data:today(),obraId:'',clienteId:'',interessado:'',obra:'',respObra:'',telObra:'',central:'',ref:'',local:'',peca:'',fck:'',volPrev:'',cargasPrev:'',clima:[],fckF:'',abatNom:'',abatTol:'',lanc:'',cimento:'',areia:'',p1:'',p2:'',agua:'',aditivo:'',cargas:[],chegada:'',saida:'',fiscal:'',slumpAut:'',slumpAss:'',descAss:'',ass562:null,ass572:null,assFinal:null,resp:'',criado:Date.now(),upd:Date.now(),updBy:''});
+const base=()=>({numero:'',data:today(),obraId:'',clienteId:'',interessado:'',obra:'',respObra:'',telObra:'',central:'',ref:'',local:'',peca:'',fck:'',volPrev:'',cargasPrev:'',clima:[],fckF:'',abatNom:'',abatTol:'',lanc:'',cimento:'',areia:'',p1:'',p2:'',agua:'',aditivo:'',cargas:[],chegada:'',saida:'',fiscal:'',slumpAut:'',slumpAss:'',descAss:'',ass562:null,ass572:null,assFinal:null,geo:null,km:'',kmFunc:'',kmIda:null,kmVolta:null,kmEst:false,kmMan:false,resp:'',criado:Date.now(),upd:Date.now(),updBy:''});
 const baseC=()=>({nome:'',doc:'',contato:'',tel:'',email:'',obs:'',criado:Date.now(),upd:Date.now(),updBy:''});
 const baseO=()=>({nome:'',clienteId:'',local:'',central:'',endereco:'',respObra:'',telObra:'',obs:'',criado:Date.now(),upd:Date.now(),updBy:''});
 const norm=(v,id)=>{const f={...base(),...obj(v)};f.id=id;f.cargas=Array.isArray(f.cargas)?f.cargas.filter(c=>c&&typeof c==='object').map(c=>({...c})):[];f.clima=Array.isArray(f.clima)?f.clima.map(String):[];SIG.forEach(([k])=>{const a=f[k];f[k]=a&&typeof a==='object'&&!Array.isArray(a)?{...a}:null});return upObj(f)};
@@ -358,10 +374,15 @@ const SPLIT=k=>{const i=k.indexOf(':');return i<0?['fichas',k]:[k.slice(0,i),k.s
 const mig=a=>new Set((Array.isArray(a)?a:[]).map(k=>String(k).includes(':')?String(k):'fichas:'+k));
 let resps=[...new Set((LS.get('cc.resps',null)||['Giovani','André','Renan']).map(U))];
 let cur=null,openSet=new Set(),filt='Todos',fObra='',q='',awaiting=null,ready=false;
-let key=LS.get('cc.key',''),mode='cloud',net=true,sync=LS.get('cc.sync',{since:0,etag:''})||{since:0,etag:''};
+let key=LS.get('cc.tok',''),me=LS.get('cc.me',null),mode='cloud',net=true,sync=LS.get('cc.sync',{since:0,etag:''})||{since:0,etag:''};
 if(!Object.keys(fichas).length&&!Object.keys(obras).length)sync={since:0,etag:''};
 let awaitTry='';let rf={resp:'Todos',per:'tudo',de:'',ate:'',base:'data',obra:'',cli:'',q:'',lix:false},backTo='lista',hq=Array.isArray(LS.get('cc.hq',[]))?LS.get('cc.hq',[]):[];const lastLog={};
-const eu=()=>U(LS.get('cc.eu','')||LS.get('cc.last',''));
+const eu=()=>U(me?.nome||'');
+const isAdm=()=>me?.perfil==='admin';
+function setMe(u){me=u&&typeof u==='object'?u:null;LS.set('cc.me',me);document.body.classList.toggle('adm',isAdm());const b=$('#userBtn');if(b){b.hidden=!me;b.textContent=me?me.nome:''}}
+const LOCAL=['cc.fichas','cc.clientes','cc.obras','cc.sync','cc.pend','cc.dels','cc.hq','cc.cfg','cc.rota'];
+const clearLocal=()=>{leaving=true;LS.off=true;LOCAL.forEach(k=>{try{localStorage.removeItem(k)}catch{}})};
+try{localStorage.removeItem('cc.key');localStorage.removeItem('cc.eu')}catch{}
 let pend=mig(LS.get('cc.pend',[])),dels=mig(LS.get('cc.dels',[])),need=new Set(),tSave=null,working=false,writing=null,pulling=false;
 const vList=$('#vList'),vObras=$('#vObras'),vClientes=$('#vClientes'),vRel=$('#vRel'),vEdit=$('#vEdit'),vGate=$('#vGate');
 const VIEWS={lista:vList,obras:vObras,clientes:vClientes,relatorios:vRel};
@@ -369,8 +390,9 @@ const VIEWS={lista:vList,obras:vObras,clientes:vClientes,relatorios:vRel};
 const newId=(p='f')=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const nextNum=(obra,except)=>{let m=0;Object.values(fichas).forEach(f=>{if(f.id===except||(obra&&f.obra!==obra))return;const x=parseInt(f.numero,10);if(x>m)m=x});return p2(m+1)};
 const body=f=>{const o=clone(f);delete o.id;delete o._new;delete o._srv;delete o._numAuto;delete o._noImg;return o};
-const cacheLocal=()=>{const o={};for(const k in fichas){const f=fichas[k];if(f._new)continue;const pk=K('fichas',k);if(pend.has(pk)||need.has(pk)||!SIG.some(([x])=>f[x]?.img)){o[k]=f;continue}const c={...f};SIG.forEach(([x])=>{if(c[x]?.img){c[x]={...c[x]};delete c[x].img}});delete c._noImg;o[k]=c}LS.set('cc.fichas',o);LS.set('cc.clientes',clientes);LS.set('cc.obras',obras)};
-const savePend=()=>{LS.set('cc.pend',[...pend]);LS.set('cc.dels',[...dels])};
+let leaving=false;
+const cacheLocal=()=>{if(leaving)return;const o={};for(const k in fichas){const f=fichas[k];if(f._new)continue;const pk=K('fichas',k);if(pend.has(pk)||need.has(pk)||!SIG.some(([x])=>f[x]?.img)){o[k]=f;continue}const c={...f};SIG.forEach(([x])=>{if(c[x]?.img){c[x]={...c[x]};delete c[x].img}});delete c._noImg;o[k]=c}LS.set('cc.fichas',o);LS.set('cc.clientes',clientes);LS.set('cc.obras',obras)};
+const savePend=()=>{if(leaving)return;LS.set('cc.pend',[...pend]);LS.set('cc.dels',[...dels])};
 
 /* ---------- campos ---------- */
 function field([k,l,t,w],v,i){
@@ -409,7 +431,7 @@ function renderList(){
   const qq=q.trim().toLowerCase();
   if(filt!=='Todos'&&!resps.includes(filt))filt='Todos';
   const fo=fObra?`<button type="button" class="chip" data-fo="" aria-pressed="true" aria-label="Tirar filtro de obra">Obra: ${esc(obras[fObra]?.nome||'removida')} ×</button>`:'';
-  $('#fResp').innerHTML=fo+['Todos',...resps].map(r=>`<button type="button" class="chip" data-f="${esc(r)}" aria-pressed="${filt===r}">${esc(r)}</button>`).join('');
+  $('#fResp').innerHTML=fo+(isAdm()?['Todos',...resps]:[]).map(r=>`<button type="button" class="chip" data-f="${esc(r)}" aria-pressed="${filt===r}">${esc(r)}</button>`).join('');
   const all=Object.values(fichas).filter(f=>!f._new&&!f.excluida);
   const arr=all.filter(f=>(filt==='Todos'||f.resp===filt)&&(!fObra||f.obraId===fObra)&&(!qq||[f.obra,f.interessado,f.local,f.numero,f.central,f.resp,f.respObra].join(' ').toLowerCase().includes(qq)))
     .sort((a,b)=>String(b.data||'').localeCompare(String(a.data||''))||(n(b.numero)??0)-(n(a.numero)??0));
@@ -439,8 +461,18 @@ function renderVisible(){if(!vList.hidden)renderList();if(!vObras.hidden)renderO
 /* ---------- editor ---------- */
 function title(){$('#eTitle').textContent=`Ficha ${cur.numero||'—'}${cur.obra?' · '+cur.obra:''}`}
 function meta(){$('#eMeta').textContent=cur._new?'Ficha nova: começa a salvar assim que você preencher algo.':`Cadastrada em ${dtBR(cur.criado)}${cur.criadoPor?' por '+cur.criadoPor:''} · Última alteração ${dtBR(cur.upd)}${cur.updBy?' por '+cur.updBy:''}`;$('#lixNote').hidden=!cur.excluida}
-function renderResp(){const list=[...resps];if(cur.resp&&!list.includes(cur.resp))list.push(cur.resp);$('#respChips').innerHTML=list.map(r=>`<button type="button" class="chip" data-g="resp" data-v="${esc(r)}" aria-pressed="${cur.resp===r}">${esc(r)}</button>`).join('')}
-function syncChips(){$$('.chip[data-g]',vEdit).forEach(b=>{const g=b.dataset.g,v=b.dataset.v;b.setAttribute('aria-pressed',g==='clima'?cur.clima.includes(v):g==='lanc'?cur.lanc===v:cur.resp===v)});$('#respBox').classList.toggle('need',!cur.resp)}
+function renderResp(){const list=isAdm()?[...resps]:[eu()].filter(Boolean);if(cur.resp&&!list.includes(cur.resp))list.push(cur.resp);$('#respChips').innerHTML=list.map(r=>`<button type="button" class="chip" data-g="resp" data-v="${esc(r)}" aria-pressed="${cur.resp===r}">${esc(r)}</button>`).join('')}
+let minS=(()=>{const v=LS.get('cc.min',{});return v&&typeof v==='object'?v:{}})();
+function applyMin(){$$('[data-sec]',vEdit).forEach(el=>{const m=!!minS[el.dataset.sec];el.classList.toggle('min',m);const t=el.querySelector('.tog');if(t)t.setAttribute('aria-expanded',String(!m))})}
+function secSums(){if(!cur)return;const set=(k,v)=>{const el=vEdit.querySelector(`[data-sum="${k}"]`);if(el)el.textContent=v||'—'};
+  set('resp',cur.resp||'Escolha o responsável');
+  set('obra',[cur.numero?'Ficha '+cur.numero:'',dataBR(cur.data),cur.obra,cur.interessado].filter(Boolean).join(' · '));
+  set('dos',[cur.fckF||cur.fck?`FCK ${cur.fckF||cur.fck} MPa`:'',cur.abatNom?`Abatimento ${cur.abatNom}${cur.abatTol?' ± '+cur.abatTol:''}`:'',U(cur.lanc)].filter(Boolean).join(' · '));
+  set('geo',f_geo(cur));
+  const na=SIG.filter(([k])=>cur[k]?.t).length;set('enc',[cur.chegada?'Chegada '+cur.chegada:'',cur.saida?'Saída '+cur.saida:'',`${na} de ${SIG.length} assinaturas`].filter(Boolean).join(' · '))}
+const kmCob=f=>n(f.km)??n(f.kmFunc);
+const f_geo=f=>n(f.km)==null&&n(f.kmFunc)!=null?`${fmt(n(f.kmFunc))} km · informado pelo funcionário`:n(f.km)!=null?`${fmt(n(f.km))} km${f.kmMan?' · corrigido à mão':f.kmEst?' · estimado':''}`:f.geo?'Local marcado · km a calcular':'Local não marcado';
+function syncChips(){$$('.chip[data-g]',vEdit).forEach(b=>{const g=b.dataset.g,v=b.dataset.v;b.setAttribute('aria-pressed',g==='clima'?cur.clima.includes(v):g==='lanc'?cur.lanc===v:cur.resp===v)});$('#respBox').classList.toggle('need',!cur.resp);secSums()}
 function renderObraSel(){
   const s=$('#h_obraSel'),arr=Object.values(obras).sort(byNome);
   let h='<option value="">— Escolha uma obra cadastrada —</option>'+arr.map(o=>`<option value="${esc(o.id)}">${esc(o.nome||'Obra sem nome')}${clientes[o.clienteId]?' · '+esc(clientes[o.clienteId].nome):''}</option>`).join('');
@@ -449,7 +481,7 @@ function renderObraSel(){
 }
 function telLinks(){const d=digits(cur?.telObra),ok=d.length>=10;$('#telLinks').hidden=!ok;if(ok){$('#telCall').href='tel:+'+waNum(d);$('#telWa').href='https://wa.me/'+waNum(d)}}
 function fillFields(){$$('[data-k]',vEdit).forEach(el=>{el.value=String(cur[el.dataset.k]??'')});telLinks()}
-function fillEditor(){fillFields();renderObraSel();renderResp();syncChips();renderCargas();renderSigs();title();meta()}
+function fillEditor(){applyMin();renderGeo();fillFields();renderObraSel();renderResp();syncChips();renderCargas();renderSigs();title();meta()}
 function renderSigs(){
   if(!cur)return;
   SIG.forEach(([k,,,lab])=>{const slot=vEdit.querySelector(`[data-slot="${k}"]`);if(!slot)return;const a=cur[k],has=!!(a&&a.t);
@@ -468,7 +500,7 @@ function cardHtml(c,i){
   return `<details class="carga" data-i="${i}" ${openSet.has(i)?'open':''}><summary><span class="cn">${i+1}</span><span class="cs" data-o="head"></span><span class="ct" data-o="time"></span><span class="flag" data-o="flag" hidden></span></summary><div class="cb"><div class="alerts" data-o="alerts"></div><div class="groups">${CG.map(g=>`<fieldset class="g ${g.w?'gw':''}">${g.t?`<legend>${g.t}</legend>`:''}<div class="gf ${g.f[0][2]==='time'?'gt':''}">${g.f.map(f=>field(f,c[f[0]],i)).join('')}</div></fieldset>`).join('')}</div><div class="cact"><button type="button" class="btn danger sm" data-rm="${i}">Remover carga ${i+1}</button></div></div></details>`;
 }
 function renderCargas(){$('#cargas').innerHTML=cur.cargas.length?cur.cargas.map(cardHtml).join(''):`<p class="empty">Nenhuma carga registrada. Use “Adicionar carga” quando o primeiro caminhão chegar.</p>`;refreshAll()}
-function refreshAll(){
+function refreshAll(){secSums();
   if(!cur)return;const R=calc(cur);
   $$('#cargas .carga').forEach(el=>{const i=+el.dataset.i,c=cur.cargas[i],x=R[i];if(!c||!x)return;const o=k=>el.querySelector(`[data-o="${k}"]`);
     o('head').textContent=[c.nf?'NF '+c.nf:'NF —',n(c.vol)!=null?fmt(n(c.vol))+' m³':null,c.bt?'B.T. '+c.bt:null].filter(Boolean).join(' · ');
@@ -492,7 +524,7 @@ const flushNow=()=>{if(tSave){clearTimeout(tSave);tSave=null}flush()};
 const isDirty=()=>{if(!cur)return false;const k=K('fichas',cur.id);return tSave!==null||need.has(k)||pend.has(k)||writing===k};
 async function api(path,o={}){
   let r;
-  try{r=await fetch('/api'+path,{method:o.method||'GET',body:o.body?JSON.stringify(o.body):undefined,headers:{'content-type':'application/json','x-app-key':key,...(o.headers||{})},cache:'no-store'})}
+  try{r=await fetch('/api'+path,{method:o.method||'GET',body:o.body?JSON.stringify(o.body):undefined,headers:{'content-type':'application/json',...(key?{authorization:'Bearer '+key}:{}),...(o.headers||{})},cache:'no-store'})}
   catch{net=false;throw {code:'net'}}
   net=true;const ct=r.headers.get('content-type')||'';let d=null;
   if(ct.includes('json')){try{d=await r.json()}catch{}}
@@ -506,7 +538,7 @@ async function pull(){
   if(pulling||mode==='local'||!key||!vGate.hidden)return;pulling=true;
   try{const {s,d}=await api('/fichas?since='+(sync.since||0),{headers:{'x-etag':sync.etag||''}});if(s===200&&!d.unchanged)merge(d);ready=true}
   catch(e){onErr(e)}
-  pulling=false;if(net&&mode==='cloud'&&vGate.hidden)await flush();updateSync();if(awaiting)route();
+  pulling=false;if(net&&mode==='cloud'&&vGate.hidden)await flush();updateSync();if(awaiting)route();calcRotas();
 }
 function mergeKind(kind,ids,items){
   const M=col(kind);
@@ -520,6 +552,7 @@ function mergeKind(kind,ids,items){
 }
 function merge(d){
   mergeKind('fichas',d.ids,d.fichas);mergeKind('clientes',d.cids,d.clientes);mergeKind('obras',d.oids,d.obras);
+  if(d.config?.desloc){cfg=obj(d.config.desloc);LS.set('cc.cfg',cfg);if(cur&&document.activeElement?.id!=='h_km')renderGeo()}
   const r=d.config?.responsaveis;
   if(Array.isArray(r)&&r.length){const nr=[...new Set(r.map(U).filter(Boolean))];if(JSON.stringify(nr)!==JSON.stringify(resps)){resps=nr;LS.set('cc.resps',resps);if(cur){renderResp();syncChips()}}}
   sync={since:d.now||0,etag:d.etag||''};LS.set('cc.sync',sync);cacheLocal();renderVisible();
@@ -536,7 +569,7 @@ async function flush(){
   tSave=null;cacheLocal();if(working)return;
   if(mode==='local'||!key||!vGate.hidden){need.forEach(k=>pend.add(k));need.clear();savePend();updateSync();return}
   working=true;let stop=false;
-  for(const k of [...dels]){const [kind,id]=SPLIT(k);try{const {s}=await api(`/${kind}/${encodeURIComponent(id)}`,{method:'DELETE'});if(s===200||s===404)dels.delete(k)}catch(e){onErr(e);stop=true;break}}
+  for(const k of [...dels]){const [kind,id]=SPLIT(k);try{const {s}=await api(`/${kind}/${encodeURIComponent(id)}`,{method:'DELETE'});if(s===200||s===404||s===403)dels.delete(k)}catch(e){onErr(e);stop=true;break}}
   pend.forEach(k=>need.add(k));
   while(!stop&&need.size){
     const k=need.values().next().value;need.delete(k);const [kind,id]=SPLIT(k),x=col(kind)[id];if(!x||x._new){pend.delete(k);continue}
@@ -545,6 +578,7 @@ async function flush(){
       if(s===200){x._srv=d.srv;pend.delete(k)}
       else if(s===409&&(d.item||d.ficha))conflict(kind,x,d.item||d.ficha);
       else if(s===410)gone(kind,id);
+      else if(s===403){pend.delete(k);toast(d.error||'Sem permissão para salvar.')}
       else{pend.add(k);toast(d.error||'Não foi possível salvar.');stop=true}}
     catch(e){pend.add(k);onErr(e);stop=true}
     writing=null;
@@ -554,11 +588,11 @@ async function flush(){
   if(!stop&&need.size&&!tSave)flush();
 }
 function logHist(id,a,nota){const t=Date.now();if(a==='alterou'){if(lastLog[id]&&t-lastLog[id]<300000)return;lastLog[id]=t}if(a==='criou')lastLog[id]=t;hq.push({id,a,por:eu(),t,...(nota?{nota}:{})});if(hq.length>500)hq=hq.slice(-500);LS.set('cc.hq',hq)}
-async function flushHist(){while(hq.length&&mode==='cloud'&&key&&net){const h=hq[0];try{const {s}=await api('/hist/'+encodeURIComponent(h.id),{method:'POST',body:h});if(s===200||s===400)hq.shift();else break}catch(e){break}}LS.set('cc.hq',hq)}
+async function flushHist(){while(hq.length&&mode==='cloud'&&key&&net){const h=hq[0];try{const {s}=await api('/hist/'+encodeURIComponent(h.id),{method:'POST',body:h});if(s===200||s===400||s===403||s===404)hq.shift();else break}catch(e){break}}LS.set('cc.hq',hq)}
 async function saveResps(){LS.set('cc.resps',resps);renderList();if(cur){renderResp();syncChips()}
   if(mode==='cloud'&&key){try{const {s,d}=await api('/config',{method:'PUT',body:{responsaveis:resps}});if(s!==200)toast(d.error||'Não foi possível salvar a lista.')}catch(e){if(e.code==='net')toast('Sem internet: a lista foi salva só neste aparelho.');else onErr(e)}}}
 function hideAll(){vList.hidden=vObras.hidden=vClientes.hidden=vRel.hidden=vEdit.hidden=true}
-function gate(msg){hideAll();vGate.hidden=false;document.body.classList.remove('editing');document.body.classList.add('gated');$('#gErr').textContent=msg||'';setTimeout(()=>$('#gKey').focus(),60)}
+function gate(msg){hideAll();vGate.hidden=false;document.body.classList.remove('editing');document.body.classList.add('gated');$('#gErr').textContent=msg||'';setTimeout(()=>($('#gUser').value?$('#gKey'):$('#gUser')).focus(),60)}
 
 /* ---------- navegação ---------- */
 function setTab(t){$$('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'))}
@@ -580,7 +614,7 @@ const go=h=>{if(location.hash==='#'+h)route();else location.hash=h};
 let cadSave=null,cadDelete=null;
 function cf([k,l,t,w],v){const id='x_'+k,ctl=t==='area'?`<textarea id="${id}" rows="2">${esc(v)}</textarea>`:`<input id="${id}" ${ATTR[t]} value="${esc(v)}">`;return `<div class="f ${w?'w':''}"><label for="${id}">${l}</label>${ctl}</div>`}
 const xv=k=>{const v=($('#x_'+k)?.value||'').trim();return k==='email'?v:U(v)};
-function openCad(t,html,onSave,onDelete){$('#cadT').textContent=t;$('#cadB').innerHTML=html;$('#cadErr').textContent='';$('#cadDel').hidden=!onDelete;cadSave=onSave;cadDelete=onDelete;$('#cad').showModal();setTimeout(()=>$('#x_nome')?.focus(),60)}
+function openCad(t,html,onSave,onDelete){$('#cadT').textContent=t;$('#cadB').innerHTML=html;$('#cadErr').textContent='';$('#cadDel').hidden=!onDelete||!isAdm();cadSave=onSave;cadDelete=onDelete;$('#cad').showModal();setTimeout(()=>$('#x_nome')?.focus(),60)}
 function editCliente(id,after){
   const c=id?clientes[id]:null,v=c||baseC();
   openCad(c?'Editar cliente':'Novo cliente',CF.map(f=>cf(f,v[f[0]])).join(''),
@@ -604,14 +638,72 @@ function editObra(id,preCli,after){
     o?async()=>{if(!await ask(`Excluir a obra ${o.nome}?`,'<p>O cadastro será apagado para todos. As fichas já feitas continuam com os dados da obra.</p>','Excluir',true))return false;
       removeItem('obras',o.id);toast('Obra excluída.');return true}:null);
 }
-$('#cadF').addEventListener('submit',e=>{e.preventDefault();if(!cadSave)return;const err=cadSave();if(err){$('#cadErr').textContent=err;return}$('#cad').close()});
+$('#cadF').addEventListener('submit',async e=>{e.preventDefault();if(!cadSave)return;const err=await cadSave();if(err){$('#cadErr').textContent=err;return}$('#cad').close()});
 $('#cadF').addEventListener('change',e=>{const t=e.target;if(t.type==='tel')t.value=fmtTel(t.value);if(t.id==='x_clienteId'){$('#x_newCliBox').hidden=t.value!=='__new';if(t.value==='__new')$('#x_newCli').focus()}});
 $('#cadNo').onclick=()=>$('#cad').close();
 $('#cadDel').onclick=async()=>{if(cadDelete&&await cadDelete())$('#cad').close()};
 
+/* ---------- deslocamento (GPS e km) ---------- */
+let cfg=obj(LS.get('cc.cfg',{})),geoBusy=false,rotaBusy=false;
+const rotaQ=new Set(Array.isArray(LS.get('cc.rota',[]))?LS.get('cc.rota',[]):[]);
+const saveRotaQ=()=>LS.set('cc.rota',[...rotaQ]);
+const brl=x=>x.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const kmTxt=x=>String(x).replace('.',',');
+const mapa=g=>`https://www.google.com/maps?q=${g.lat},${g.lng}`;
+const GERR={1:'O celular não liberou a localização. Libere o acesso à localização para este site nas configurações do navegador e tente de novo.',2:'Não foi possível obter a localização. Ligue o GPS e tente de novo.',3:'O GPS demorou para responder. Vá para um local mais aberto e tente de novo.'};
+const gps=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no({code:2});navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy||0)}),no,{enableHighAccuracy:true,timeout:20000,maximumAge:15000})});
+function renderGeo(){
+  if(!cur)return;const foc=document.activeElement?.id,g=cur.geo,v=n(cur.km),wait=rotaQ.has(cur.id),vk=isAdm()?n(cfg.valorKm):0;
+  $('#gGeo').innerHTML=`${g?`<p class="meta"><b>Local marcado</b> em ${dtBR(g.t)}${g.por?' por '+esc(g.por):''} · precisão de ${esc(g.acc)} m · <a href="${mapa(g)}" target="_blank" rel="noopener">ver no mapa</a></p>${g.acc>300?'<p class="note" style="margin:0">A precisão do GPS ficou baixa. Confira no mapa e, se preciso, marque de novo.</p>':''}`:'<p class="meta">Chegando na obra, marque o local. O app calcula os km a partir do escritório.</p>'}
+  <div class="acts"><button type="button" class="btn ${g?'':'pri'}" id="geoGo" ${geoBusy?'disabled':''}>${geoBusy?'Localizando…':g?'Marcar local de novo':'Marcar local da obra'}</button>${g&&(cur.kmMan?isAdm():cur.kmEst||v==null)?`<button type="button" class="btn" id="geoCalc" ${rotaBusy?'disabled':''}>${rotaBusy?'Calculando…':'Calcular km'}</button>`:''}</div>
+  <div class="fg"><div class="f"><label for="h_km">Km calculado</label><div class="in"><input id="h_km" data-k="km" ${ATTR.dec} value="${esc(cur.km)}" ${isAdm()?'':'readonly'}></div></div><div class="f"><label for="h_kmFunc">Km que deu no carro</label><div class="in"><input id="h_kmFunc" data-k="kmFunc" ${ATTR.dec} value="${esc(cur.kmFunc)}" placeholder="Total rodado"></div></div></div>
+  <p class="meta" id="kmInfo">${kmInfo(wait,v,vk)}</p>`;
+  if(foc==='h_km'||foc==='h_kmFunc'){const el=$('#'+foc),z=el.value.length;el.focus({preventScroll:true});el.setSelectionRange(z,z)}
+}
+function kmInfo(wait,v,vk){const kf=n(cur.kmFunc),kc=v??kf,df=v!=null&&kf!=null?kf-v:null;return [wait?'Os km serão calculados assim que houver internet.':'',cur.kmMan&&v!=null?'Km corrigido à mão.':v!=null&&cur.kmIda!=null?`Ida ${fmt(cur.kmIda)} km · volta ${fmt(cur.kmVolta)} km${cur.kmEst?'. <b>Estimativa</b> pela linha reta + 30%, não é a rota por estrada.':'. Rota: openrouteservice / © OpenStreetMap.'}`:'',df!=null?(Math.abs(df)<.05?'O km do carro é igual ao calculado.':`O carro deu <b>${fmt(Math.abs(df))} km a ${df>0?'mais':'menos'}</b> que o calculado.`):v==null&&kf!=null?'Sem km calculado: vale o informado pelo funcionário.':'',kc!=null&&vk?`Deslocamento: <b>${brl(kc*vk)}</b>`:''].filter(Boolean).join(' ')}
+async function marcarLocal(auto){
+  if(!cur||geoBusy)return;const f=cur;geoBusy=true;renderGeo();
+  try{const g=await gps();if(fichas[f.id]!==f){if(fichas[f.id])toast('A ficha foi atualizada. Marque o local de novo.');return}
+    f.geo={...g,t:Date.now(),por:eu()};if(!f.kmMan){f.km='';f.kmIda=f.kmVolta=null;f.kmEst=false}
+    if(!f.kmMan){rotaQ.add(f.id);saveRotaQ()}
+    gravaGeo(f,'marcou o local');toast('Local da obra marcado.')}
+  catch(e){toast(auto?'Local da obra não marcado. Toque em “Marcar local da obra”, em Deslocamento.':GERR[e?.code]||GERR[2])}
+  finally{geoBusy=false;if(cur)renderGeo()}
+  await calcRotas();
+}
+function gravaGeo(f,a){if(cur===f)touch();else{f.upd=Date.now();f.updBy=eu();delete f._new;need.add(K('fichas',f.id));cacheLocal();flush()}if(a)logHist(f.id,a);if(cur===f){renderGeo();secSums()}}
+/* Só o aparelho que marcou o local calcula os km, para dois aparelhos não alterarem a mesma ficha. */
+async function calcRotas(){
+  if(rotaBusy||mode!=='cloud'||!key||!rotaQ.size)return;rotaBusy=true;if(cur)renderGeo();
+  try{for(const id of [...rotaQ]){const f0=fichas[id];if(!f0||!f0.geo||f0.excluida){rotaQ.delete(id);continue}
+    const g=f0.geo,{s,d}=await api('/rota',{method:'POST',body:{lat:g.lat,lng:g.lng}});const f=fichas[id];
+    if(s!==200){rotaQ.delete(id);toast(d.error||'Não foi possível calcular os km.');continue}
+    if(!f||!f.geo||f.geo.t!==g.t)continue;
+    rotaQ.delete(id);if(f.kmMan)continue;
+    f.km=kmTxt(d.km);f.kmIda=d.ida;f.kmVolta=d.idaVolta?d.volta:0;f.kmEst=!!d.est;saveRotaQ();gravaGeo(f)}}
+  catch(e){if(e?.code!=='net')onErr(e)}
+  finally{rotaBusy=false;saveRotaQ();if(cur)renderGeo()}
+}
+/* Várias fichas do mesmo dia, obra e funcionário são uma viagem só: os km entram uma vez. */
+function viagens(list){const M={},out={},kv=f=>[f.data,U(f.obra).trim()||f.id,f.resp].join('|'),calc1=f=>n(f.km)!=null;
+  /* o km calculado tem prioridade sobre o informado pelo funcionário; no mesmo tipo, vale o maior */
+  [...list].sort((a,b)=>(a.criado||0)-(b.criado||0)).forEach(f=>{const v=kmCob(f);if(v==null)return;const k=kv(f),p=M[k];
+    if(!p||(calc1(f)&&!calc1(p))||(calc1(f)===calc1(p)&&v>kmCob(p)))M[k]=f});
+  list.forEach(f=>{const v=kmCob(f);if(v==null)return;const p=M[kv(f)];out[f.id]=p===f?{km:v}:{km:0,de:p.numero||'—'}});return out}
+const somaKm=V=>Object.values(V).reduce((s,x)=>s+x.km,0);
+async function saveDesloc(){
+  const p=$('#dPt').value.trim(),v=$('#dVal').value.trim(),m=/^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(p);
+  if(!m){toast('Ponto do escritório inválido. Use latitude, longitude.');return}
+  const val=v?n(v):0;if(val==null||val<0||!/^\d*([.,]\d+)?$/.test(v)){toast('Valor por km inválido.');return}
+  const old=obj(cfg.sede),sede={lat:+m[1],lng:+m[2]};sede.exata=old.exata===true||sede.lat!==old.lat||sede.lng!==old.lng;
+  try{const {s,d}=await api('/config',{method:'PUT',body:{desloc:{sede,valorKm:val,idaVolta:$('#dIV').checked}}});if(s!==200){toast(d.error||'Não foi possível salvar.');return}
+    cfg=obj(d.desloc);LS.set('cc.cfg',cfg);if(cur)renderGeo();renderVisible();toast('Deslocamento salvo.')}
+  catch(e){toast(e?.code==='net'?'Sem internet. Tente de novo.':e?.msg||'Não foi possível salvar.')}
+}
+
 /* ---------- ações ---------- */
 function newFicha(dupOf,obraId){
-  const f={...base(),id:newId(),_new:true,_numAuto:true,resp:U(LS.get('cc.last',''))};
+  const f={...base(),id:newId(),_new:true,_numAuto:true,resp:isAdm()?U(LS.get('cc.last','')):eu()};
   if(dupOf){['obraId','clienteId','interessado','obra','respObra','telObra','central','ref','local','fck','fckF','abatNom','abatTol','lanc','cimento','areia','p1','p2','agua','aditivo','fiscal','resp'].forEach(k=>f[k]=clone(dupOf[k]??''));delete f._new}
   if(obraId&&obras[obraId])applyObra(f,obras[obraId]);
   f.numero=nextNum(f.obra,f.id);if(!f.fiscal&&f.resp)f.fiscal=f.resp;
@@ -619,6 +711,7 @@ function newFicha(dupOf,obraId){
   fichas[f.id]=f;if(dupOf){need.add(K('fichas',f.id));flush()}go('f-'+f.id);
 }
 function addCarga(){
+  if(minS.cargas){minS.cargas=false;LS.set('cc.min',minS);applyMin()}
   const C=cur.cargas,p=C[C.length-1]||{};
   C.push({nf:'',bt:'',hMist:'',hCheg:'',hDi:'',hDt:'',temp:'',vol:p.vol||'',aC:'',aO:'',sC:'',sCh:'',sA:'',hMold:'',cp:p.cp||'',cpN:'',obs:''});
   const i=C.length-1;openSet=new Set([i]);renderCargas();touch();
@@ -727,7 +820,7 @@ async function importBackup(file){
 }
 
 /* ---------- relatórios ---------- */
-const HA={'criou':'Criou a ficha','alterou':'Alterou a ficha','gerou PDF':'Gerou o PDF','excluiu':'Moveu para a lixeira','restaurou':'Restaurou da lixeira','excluiu definitivamente':'Excluiu definitivamente','assinou':'Assinou','removeu assinatura':'Removeu assinatura'};
+const HA={'marcou o local':'Marcou o local da obra','criou':'Criou a ficha','alterou':'Alterou a ficha','gerou PDF':'Gerou o PDF','excluiu':'Moveu para a lixeira','restaurou':'Restaurou da lixeira','excluiu definitivamente':'Excluiu definitivamente','assinou':'Assinou','removeu assinatura':'Removeu assinatura'};
 const PER=[['hoje','Hoje'],['semana','Esta semana'],['mes','Este mês'],['mesant','Mês passado'],['tudo','Tudo']];
 function perRange(k){const d=new Date(),Y=d.getFullYear(),M=d.getMonth(),s=x=>ymd(x.getTime());
   if(k==='hoje')return [today(),today()];if(k==='semana'){const m=new Date(Y,M,d.getDate()-((d.getDay()+6)%7));return [s(m),today()]}
@@ -740,7 +833,7 @@ function relSet(skipResp){const qq=rf.q.trim().toLowerCase();return Object.value
   .sort((a,b)=>rKey(b).localeCompare(rKey(a))||(b.criado||0)-(a.criado||0))}
 const tot=f=>{const R=calc(f);return {v:R.length?R[R.length-1].acumAll:0,al:R.reduce((s,x)=>s+x.al.length,0)}};
 function renderRel(){
-  const names=[...new Set([...resps,...Object.values(fichas).filter(f=>!f._new&&f.resp).map(f=>f.resp)])];
+  const names=isAdm()?[...new Set([...resps,...Object.values(fichas).filter(f=>!f._new&&f.resp).map(f=>f.resp)])]:[eu()];
   const noResp=Object.values(fichas).some(f=>!f._new&&!f.resp);
   $('#rResp').innerHTML=[['Todos','Todos'],...names.map(r=>[r,r]),...(noResp?[['','Sem responsável']]:[])].map(([v,l])=>`<button type="button" class="chip" data-rr="${esc(v)}" aria-pressed="${rf.resp===v}">${esc(l)}</button>`).join('');
   $('#rPer').innerHTML=PER.map(([k,l])=>`<button type="button" class="chip" data-per="${k}" aria-pressed="${rf.per===k}">${l}</button>`).join('');
@@ -750,14 +843,15 @@ function renderRel(){
   $('#rDe').value=rf.de;$('#rAte').value=rf.ate;$('#rBase').value=rf.base;$('#rLix').checked=rf.lix;
   const all=relSet(true),list=relSet(false);let V=0,C=0,A=0;
   list.forEach(f=>{const t=tot(f);V+=t.v;A+=t.al;C+=f.cargas.length});
-  $('#rKpi').innerHTML=`<div class="kpi"><b>${list.length}</b><span>${rf.lix?'fichas na lixeira':list.length===1?'ficha':'fichas'}</span></div><div class="kpi"><b>${C}</b><span>cargas</span></div><div class="kpi"><b>${fmt(V)}</b><span>m³ de concreto</span></div><div class="kpi ${A?'bad':''}"><b>${A}</b><span>${A===1?'alerta':'alertas'}</span></div>`;
+  const VG=viagens(list),KM=somaKm(VG),vk=isAdm()?n(cfg.valorKm):0,semKm=list.filter(f=>!VG[f.id]).length;
+  $('#rKpi').innerHTML=`<div class="kpi"><b>${list.length}</b><span>${rf.lix?'fichas na lixeira':list.length===1?'ficha':'fichas'}</span></div><div class="kpi"><b>${C}</b><span>cargas</span></div><div class="kpi"><b>${fmt(V)}</b><span>m³ de concreto</span></div><div class="kpi ${A?'bad':''}"><b>${A}</b><span>${A===1?'alerta':'alertas'}</span></div><div class="kpi"><b>${fmt(KM)}</b><span>km rodados${semKm?` (${semKm} sem km)`:''}</span></div>${vk?`<div class="kpi"><b>${brl(KM*vk)}</b><span>de deslocamento</span></div>`:''}`;
   const by={};all.forEach(f=>{const r=f.resp||'',t=tot(f),o=by[r]||(by[r]={n:0,c:0,v:0,a:0,u:''});o.n++;o.c+=f.cargas.length;o.v+=t.v;o.a+=t.al;const d=rKey(f);if(d>o.u)o.u=d});
   const rows=Object.entries(by).sort((a,b)=>b[1].n-a[1].n);
   $('#rByResp').innerHTML=rows.length?`<thead><tr><th>Funcionário</th><th class="num">Fichas</th><th class="num">Cargas</th><th class="num">Volume (m³)</th><th class="num">Alertas</th><th>Última</th></tr></thead><tbody>${rows.map(([r,o])=>`<tr class="click ${rf.resp===r?'sel':''}" data-rr="${esc(r)}" tabindex="0"><td><b>${esc(r||'Sem responsável')}</b></td><td class="num">${o.n}</td><td class="num">${o.c}</td><td class="num">${fmt(o.v)}</td><td class="num">${o.a}</td><td>${esc(dataBR(o.u)||'—')}</td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="empty">Nenhuma ficha no período.</td></tr></tbody>';
   $('#rListTitle').textContent=rf.lix?'Lixeira':'Fichas';
   const td=(l,v,c='')=>`<td data-l="${l}" class="${c}">${v}</td>`;
   $('#rTab').innerHTML=list.length?`<thead><tr><th>Ficha</th><th>Obra / cliente</th><th>Funcionário</th><th class="num">Cargas · m³</th><th>Cadastrada</th><th>${rf.lix?'Excluída':'Última alteração'}</th><th></th></tr></thead><tbody>${list.map(f=>{const t=tot(f),id=esc(f.id);
-    return `<tr>${td('Ficha',`<b>Nº ${esc(f.numero||'—')}</b><small>${esc(dataBR(f.data)||'sem data')}</small>`)}${td('Obra',`${esc(f.obra||'—')}<small>${esc(f.interessado||'')}</small>`)}${td('Funcionário',esc(f.resp||'—'))}${td('Cargas · m³',`${f.cargas.length} · ${fmt(t.v)}${t.al?`<small style="color:var(--bad)">${t.al} ${t.al===1?'alerta':'alertas'}</small>`:''}`,'num')}${td('Cadastrada',`${dtBR(f.criado)}<small>${esc(f.criadoPor||'')}</small>`)}${rf.lix?td('Excluída',`${dtBR(f.excluidaEm)}<small>${esc(f.excluidaPor||'')}</small>`):td('Alterada',`${dtBR(f.upd)}<small>${esc(f.updBy||'')}</small>`)}${td('',rf.lix?`<button type="button" class="btn sm pri" data-rs="${id}">Restaurar</button><button type="button" class="btn sm" data-rh="${id}">Histórico</button><button type="button" class="btn sm danger" data-rx="${id}">Excluir de vez</button>`:`<button type="button" class="btn sm pri" data-ro="${id}">Abrir</button><button type="button" class="btn sm" data-rp="${id}">PDF</button><button type="button" class="btn sm" data-rh="${id}">Histórico</button>`,'acts')}</tr>`}).join('')}</tbody>`
+    return `<tr>${td('Ficha',`<b>Nº ${esc(f.numero||'—')}</b><small>${esc(dataBR(f.data)||'sem data')}</small>`)}${td('Obra',`${esc(f.obra||'—')}<small>${esc(f.interessado||'')}</small>`)}${td('Funcionário',esc(f.resp||'—'))}${td('Cargas · m³',`${f.cargas.length} · ${fmt(t.v)}${t.al?`<small style="color:var(--bad)">${t.al} ${t.al===1?'alerta':'alertas'}</small>`:''}`,'num')}${td('Cadastrada',`${dtBR(f.criado)}<small>${esc(f.criadoPor||'')}</small>`)}${rf.lix?td('Excluída',`${dtBR(f.excluidaEm)}<small>${esc(f.excluidaPor||'')}</small>`):td('Alterada',`${dtBR(f.upd)}<small>${esc(f.updBy||'')}</small>`)}${td('',rf.lix?`<button type="button" class="btn sm pri" data-rs="${id}">Restaurar</button><button type="button" class="btn sm" data-rh="${id}">Histórico</button><button type="button" class="btn sm danger" data-rx="${id}" class="btn sm danger admonly">Excluir de vez</button>`:`<button type="button" class="btn sm pri" data-ro="${id}">Abrir</button><button type="button" class="btn sm" data-rp="${id}">PDF</button><button type="button" class="btn sm" data-rh="${id}">Histórico</button>`,'acts')}</tr>`}).join('')}</tbody>`
     :`<tbody><tr><td class="empty">${rf.lix?'A lixeira está vazia para este filtro.':'Nenhuma ficha encontrada com esses filtros.'}</td></tr></tbody>`;
 }
 async function showHist(f){
@@ -778,9 +872,13 @@ const relSuffix=()=>(rf.resp!=='Todos'?' - '+(rf.resp||'sem responsavel'):'')+(r
 async function exportXlsx(){
   const list=relSet(false);if(!list.length){toast('Nenhuma ficha nos filtros atuais.');return}
   try{await xlsxLib()}catch{toast('Não foi possível carregar o gerador de planilha. Verifique a internet.');return}
-  const F=list.map(f=>{const t=tot(f);return {'Ficha nº':f.numero,'Data concretagem':dataBR(f.data),'Obra':f.obra,'Cliente':f.interessado,'Local':f.local,'Funcionário':f.resp,'Resp. na obra':f.respObra,'Telefone':f.telObra,'Central':f.central,'FCK (MPa)':f.fck,'Cargas':f.cargas.length,'Volume (m³)':Number(t.v.toFixed(2)),'Água na obra (L)':f.cargas.reduce((s,c)=>s+(n(c.aO)??0),0),'Corpos de prova':f.cargas.reduce((s,c)=>s+(n(c.cp)??0),0),'Alertas':t.al,'Cadastrada em':dtBR(f.criado),'Cadastrada por':f.criadoPor||'','Última alteração':dtBR(f.upd),'Alterada por':f.updBy||'','Assinatura item 5.6.2':f.ass562?.t?`${f.ass562.nome} em ${dtBR(f.ass562.t)}`:'','Assinatura item 5.7.2':f.ass572?.t?`${f.ass572.nome} em ${dtBR(f.ass572.t)}`:'','Assinatura final':f.assFinal?.t?`${f.assFinal.nome} em ${dtBR(f.assFinal.t)}`:'','Situação':f.excluida?'Na lixeira':'Ativa'}});
+  const VG=viagens(list),vk=isAdm()?n(cfg.valorKm):0;
+  const F=list.map(f=>{const t=tot(f);return {'Ficha nº':f.numero,'Data concretagem':dataBR(f.data),'Obra':f.obra,'Cliente':f.interessado,'Local':f.local,'Funcionário':f.resp,'Resp. na obra':f.respObra,'Telefone':f.telObra,'Central':f.central,'FCK (MPa)':f.fck,'Cargas':f.cargas.length,'Volume (m³)':Number(t.v.toFixed(2)),'Água na obra (L)':f.cargas.reduce((s,c)=>s+(n(c.aO)??0),0),'Corpos de prova':f.cargas.reduce((s,c)=>s+(n(c.cp)??0),0),'Km calculado':n(f.km)??'','Km informado pelo funcionário':n(f.kmFunc)??'','Km a cobrar':VG[f.id]?VG[f.id].km:'',...(vk?{'Deslocamento (R$)':VG[f.id]?Number((VG[f.id].km*vk).toFixed(2)):''}:{}),'Origem dos km':VG[f.id]?.de?`MESMA VIAGEM DA FICHA ${VG[f.id].de}`:kmCob(f)==null?'SEM KM':n(f.km)==null?'INFORMADO PELO FUNCIONÁRIO':f.kmMan?'CORRIGIDO À MÃO':f.kmEst?'ESTIMADO':'ROTA POR ESTRADA','Local no mapa':f.geo?mapa(f.geo):'','Alertas':t.al,'Cadastrada em':dtBR(f.criado),'Cadastrada por':f.criadoPor||'','Última alteração':dtBR(f.upd),'Alterada por':f.updBy||'','Assinatura item 5.6.2':f.ass562?.t?`${f.ass562.nome} em ${dtBR(f.ass562.t)}`:'','Assinatura item 5.7.2':f.ass572?.t?`${f.ass572.nome} em ${dtBR(f.ass572.t)}`:'','Assinatura final':f.assFinal?.t?`${f.assFinal.nome} em ${dtBR(f.assFinal.t)}`:'','Situação':f.excluida?'Na lixeira':'Ativa'}});
   const C=[];list.forEach(f=>{const R=calc(f);f.cargas.forEach((c,i)=>C.push({'Ficha nº':f.numero,'Obra':f.obra,'Data':dataBR(f.data),'Carga':i+1,'Nota fiscal':c.nf,'B.T.':c.bt,'Início mistura':c.hMist,'Chegada obra':c.hCheg,'Início descarga':c.hDi,'Término descarga':c.hDt,'Temp. (°C)':c.temp,'Volume (m³)':n(c.vol),'Acumulado (m³)':R[i].acum,'Água central (L)':n(c.aC),'Água obra (L)':n(c.aO),'Slump central':n(c.sC),'Slump chegada':n(c.sCh),'Slump após água':n(c.sA),'Moldagem':c.hMold,'CPs':n(c.cp),'Numeração CPs':c.cpN,'Observações':c.obs,'Alertas':R[i].al.join(' | ')}))});
   const X=window.XLSX,wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.json_to_sheet(F),'Fichas');X.utils.book_append_sheet(wb,X.utils.json_to_sheet(C.length?C:[{'Ficha nº':'Sem cargas'}]),'Cargas');
+  const G={};list.forEach(f=>{const c=f.interessado||'SEM CLIENTE',g=G[c]||(G[c]={v:0,k:0,s:0}),x=VG[f.id];if(!x)g.s++;else if(!x.de){g.v++;g.k+=x.km}});
+  const DK=Object.entries(G).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')).map(([c,g])=>({'Cliente':c,'Viagens':g.v,'Km a cobrar':Number(g.k.toFixed(1)),...(vk?{'Valor por km (R$)':vk,'Deslocamento (R$)':Number((g.k*vk).toFixed(2))}:{}),'Fichas sem km':g.s}));
+  X.utils.book_append_sheet(wb,X.utils.json_to_sheet(DK),'Deslocamento');
   saveBlob(new Blob([X.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),`Relatorio concretagem${relSuffix()} - ${today()}.xlsx`);toast('Planilha baixada.');
 }
 async function exportZip(){
@@ -840,6 +938,8 @@ const onInput=e=>{const t=e.target;if(!cur)return;
   if(t.dataset.k){if(e.type==='change'&&t.type==='tel'){const v=fmtTel(t.value);if(v!==t.value)t.value=v}
     const k=t.dataset.k,val=upOk(t)?U(t.value):t.value;if(cur[k]===val)return;cur[k]=val;
     if(k==='numero')delete cur._numAuto;if(k==='numero'||k==='obra')title();if(k==='telObra')telLinks();
+    if(k==='km'){cur.kmMan=!!val.trim();cur.kmEst=false;cur.kmIda=cur.kmVolta=null;rotaQ.delete(cur.id);saveRotaQ()}
+    if(k==='km'||k==='kmFunc')$('#kmInfo').innerHTML=kmInfo(rotaQ.has(cur.id),n(cur.km),isAdm()?n(cfg.valorKm):0);
     refreshAll();touch()}
   else if(t.dataset.c){const c=cur.cargas[+t.dataset.i],val=upOk(t)?U(t.value):t.value;if(c&&c[t.dataset.c]!==val){c[t.dataset.c]=val;refreshAll();touch()}}};
 vEdit.addEventListener('input',onInput);vEdit.addEventListener('change',onInput);
@@ -847,10 +947,14 @@ $('#h_obraSel').addEventListener('change',e=>{if(!cur)return;const o=obras[e.tar
 $('#cargas').addEventListener('toggle',e=>{const d=e.target;if(!d.matches?.('.carga'))return;const i=+d.dataset.i;d.open?openSet.add(i):openSet.delete(i)},true);
 vEdit.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||!cur)return;
+  if(b.dataset.tog){minS[b.dataset.tog]=!minS[b.dataset.tog];LS.set('cc.min',minS);applyMin();return}
+  if(b.id==='minAll'||b.id==='maxAll'){const v=b.id==='minAll';$$('[data-sec]',vEdit).forEach(el=>minS[el.dataset.sec]=v);LS.set('cc.min',minS);applyMin();window.scrollTo({top:0,behavior:'smooth'});return}
   if(b.id==='newObraF'){const f=cur;editObra(null,f.clienteId,id=>{if(cur!==f||!obras[id])return;applyObra(f,obras[id]);fillFields();renderObraSel();title();touch()});return}
   if(b.dataset.sign){openSig(b.dataset.sign);return}
   if(b.dataset.unsign){unsign(b.dataset.unsign);return}
-  if(b.dataset.now){const el=document.getElementById(b.dataset.now);if(el){el.value=nowHM();onInput({target:el})}return}
+  if(b.dataset.now){const el=document.getElementById(b.dataset.now);if(el){el.value=nowHM();onInput({target:el});if(el.id==='h_chegada'&&!cur.geo)marcarLocal(true)}return}
+  if(b.id==='geoGo'){marcarLocal();return}
+  if(b.id==='geoCalc'){if(cur.kmMan&&!await ask('Calcular os km de novo?','<p>O valor corrigido à mão será trocado pelo calculado.</p>','Calcular'))return;if(!cur)return;cur.kmMan=false;rotaQ.add(cur.id);saveRotaQ();await calcRotas();if(rotaQ.size&&!net)toast('Sem internet. Os km serão calculados depois.');return}
   if(b.dataset.g){const g=b.dataset.g,v=b.dataset.v;
     if(g==='clima'){const s=new Set(cur.clima);s.has(v)?s.delete(v):s.add(v);cur.clima=CLIMA.filter(x=>s.has(x))}
     else if(g==='lanc')cur.lanc=cur.lanc===v?'':v;
@@ -899,34 +1003,68 @@ vRel.addEventListener('change',e=>{const t=e.target;
   else if(t.id==='rBase')rf.base=t.value;else if(t.id==='rObra')rf.obra=t.value;else if(t.id==='rCli')rf.cli=t.value;else if(t.id==='rLix')rf.lix=t.checked;else return;renderRel()});
 $('#rQ').addEventListener('input',e=>{rf.q=e.target.value;renderRel()});
 $('#manage').onclick=()=>{
-  const draw=()=>{$('#dB').innerHTML=`<p class="dsec">Responsáveis</p><p class="meta" style="margin-bottom:10px">Esses nomes aparecem para escolher o responsável de cada ficha.</p><ul class="rl">${resps.map((r,i)=>`<li>${esc(r)}<button type="button" class="btn danger sm" data-rr="${i}" aria-label="Remover ${esc(r)}">Remover</button></li>`).join('')}</ul><div class="radd"><input id="rNew" type="text" placeholder="Novo nome" aria-label="Novo responsável" autocomplete="off"><button type="button" class="btn pri" id="rAdd">Adicionar</button></div>
-  <p class="dsec">Quem usa este aparelho</p><p class="meta" style="margin-bottom:10px">As alterações feitas aqui ficam registradas no histórico com este nome.</p><div class="chips">${resps.map(r=>`<button type="button" class="chip" data-eu="${esc(r)}" aria-pressed="${eu()===r}">${esc(r)}</button>`).join('')}</div>
-  <p class="dsec">Backup</p><div class="acts"><button type="button" class="btn" id="bExp">Baixar backup</button><label class="btn" for="bImp">Importar backup</label><input type="file" id="bImp" accept=".json,application/json" hidden></div>
-  <p class="dsec">Acesso</p><button type="button" class="btn" id="bOut">Sair deste aparelho</button>`};
+  const draw=()=>{const adm=isAdm();$('#dB').innerHTML=`<p class="meta">Conectado como <b>${esc(me?.nome||'')}</b> · ${adm?'administrador (vê todas as fichas)':'funcionário (vê só as próprias fichas)'}</p>${me?.padrao?'<p class="note" style="margin:12px 0 0">A senha do administrador ainda é o código antigo da equipe, que todos conhecem. No Netlify, crie a variável <b>ADMIN_SENHA</b> com uma senha só sua e publique o site de novo.</p>':''}`+(adm?`<p class="dsec">Usuários</p><ul class="rl" id="uList"><li>Carregando…</li></ul><button type="button" class="btn pri" id="uNew">+ Novo usuário</button>
+  <p class="dsec">Responsáveis</p><p class="meta" style="margin-bottom:10px">Esses nomes aparecem para escolher o responsável de cada ficha.</p><ul class="rl">${resps.map((r,i)=>`<li>${esc(r)}<button type="button" class="btn danger sm" data-rr="${i}" aria-label="Remover ${esc(r)}">Remover</button></li>`).join('')}</ul><div class="radd"><input id="rNew" type="text" placeholder="Novo nome" aria-label="Novo responsável" autocomplete="off"><button type="button" class="btn pri" id="rAdd">Adicionar</button></div>
+  <p class="dsec">Deslocamento</p>${cfg.sede?.exata?'':'<p class="note" style="margin:0 0 12px">O ponto do escritório ainda é aproximado (Rua Dona Marieta França). Quando estiver no escritório, toque em <b>Estou no escritório</b> e salve.</p>'}
+  <div class="fg"><div class="f w"><label for="dPt">Escritório (latitude, longitude)</label><input id="dPt" type="text" autocomplete="off" value="${cfg.sede?esc(cfg.sede.lat+', '+cfg.sede.lng):''}"></div><div class="f"><label for="dVal">Valor por km (R$)</label><input id="dVal" ${ATTR.dec} value="${cfg.valorKm?esc(kmTxt(cfg.valorKm)):''}"></div></div>
+  <label class="chk" style="margin:12px 0"><input type="checkbox" id="dIV"${cfg.idaVolta===false?'':' checked'}> Contar ida e volta</label>
+  <div class="acts"><button type="button" class="btn" id="dAqui">Estou no escritório</button><button type="button" class="btn pri" id="dSalva">Salvar deslocamento</button></div>`:'')+`
+  <p class="dsec">Backup</p><div class="acts"><button type="button" class="btn" id="bExp">Baixar backup</button>${adm?'<label class="btn" for="bImp">Importar backup</label><input type="file" id="bImp" accept=".json,application/json" hidden>':''}</div>
+  <p class="dsec">Acesso</p><button type="button" class="btn" id="bOut">Sair</button>`;if(adm)loadUsers()};
   ask('Configurações','','Fechar',false,true);draw();
   const add=()=>{const i=$('#rNew'),v=U(i.value.trim());if(!v)return;if(!resps.some(r=>r.toLowerCase()===v.toLowerCase())){resps=[...resps,v];saveResps()}draw();$('#rNew').focus()};
-  $('#dB').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  $('#dB').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
     if(b.id==='rAdd')add();
-    else if(b.dataset.eu){LS.set('cc.eu',b.dataset.eu);draw();toast(`Este aparelho agora registra as alterações como ${b.dataset.eu}.`)}
+    else if(b.id==='dSalva')saveDesloc();
+    else if(b.id==='dAqui'){b.disabled=true;b.textContent='Localizando…';try{const g=await gps();if($('#dPt'))$('#dPt').value=g.lat+', '+g.lng;toast(`Ponto obtido, precisão de ${g.acc} m. Toque em Salvar deslocamento.`)}catch(x){toast(GERR[x?.code]||GERR[2])}b.disabled=false;b.textContent='Estou no escritório'}
+    else if(b.id==='uNew')editUser(null,draw);
+    else if(b.dataset.ue)editUser(b.dataset.ue,draw);
     else if(b.id==='bExp')exportBackup();
-    else if(b.id==='bOut'){$('#dlg').close();key='';LS.set('cc.key','');gate('Você saiu. Digite o código para entrar de novo.')}
+    else if(b.id==='bOut'){if((pend.size||need.size||dels.size||hq.length)&&!await ask('Sair mesmo assim?','<p>Há alterações que ainda não foram enviadas ao servidor. Se sair agora, elas serão perdidas.</p>','Sair',true))return;logout()}
     else if(b.dataset.rr!=null){if(resps.length<=1){toast('Mantenha pelo menos um nome.');return}resps=resps.filter((_,i)=>i!==+b.dataset.rr);saveResps();draw()}};
   $('#dB').onchange=e=>{if(e.target.id==='bImp'&&e.target.files[0]){importBackup(e.target.files[0]);$('#dlg').close()}};
   $('#dB').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='rNew'){e.preventDefault();add()}};
 };
+let users=[];
+async function loadUsers(){const el=$('#uList');if(!el)return;try{const {s,d}=await api('/usuarios');if(s!==200)throw 0;users=d.usuarios||[];
+  el.innerHTML=`<li><span><b>${esc(d.admin.login)}</b> · administrador principal<br><span class="meta">Senha guardada no Netlify (ADMIN_SENHA)</span></span></li>`+users.map(u=>`<li><span><b>${esc(u.login)}</b> · ${esc(u.nome)}<br><span class="meta">${u.perfil==='admin'?'Administrador':'Funcionário'}${u.ativo?'':' · desativado'}</span></span><button type="button" class="btn sm" data-ue="${esc(u.login)}">Editar</button></li>`).join('')}
+  catch{el.innerHTML='<li>Não foi possível carregar os usuários.</li>'}}
+function editUser(login,after){
+  const u=login?users.find(x=>x.login===login):null;
+  const html=`<div class="f"><label for="x_login">Usuário (login)</label><input id="x_login" type="text" autocomplete="off" value="${esc(u?.login||'')}" ${u?'readonly':''}></div>
+    <div class="f"><label for="x_unome">Nome do responsável nas fichas</label><input id="x_unome" type="text" autocomplete="off" list="x_resps" value="${esc(u?.nome||'')}"><datalist id="x_resps">${resps.map(r=>`<option value="${esc(r)}">`).join('')}</datalist></div>
+    <div class="f"><label for="x_senha">${u?'Nova senha (deixe em branco para manter)':'Senha'}</label><input id="x_senha" type="password" autocomplete="new-password"></div>
+    <div class="f"><label for="x_perfil">Perfil</label><select id="x_perfil"><option value="funcionario">Funcionário: vê só as próprias fichas</option><option value="admin"${u?.perfil==='admin'?' selected':''}>Administrador: vê todas as fichas</option></select></div>
+    ${u?`<div class="f w"><label class="chk"><input type="checkbox" id="x_ativo"${u.ativo?' checked':''}> Acesso ativo</label></div>`:''}`;
+  openCad(u?`Editar usuário ${u.login}`:'Novo usuário',html,async()=>{
+    const lg=U($('#x_login').value.trim()),nome=U($('#x_unome').value.trim()),senha=$('#x_senha').value;
+    if(!lg)return 'Informe o usuário (login).';if(!nome)return 'Informe o nome do responsável.';if(!u&&!senha)return 'Informe a senha.';
+    try{const {s,d}=await api('/usuarios/'+encodeURIComponent(lg),{method:'PUT',body:{nome,perfil:$('#x_perfil').value,...(senha?{senha}:{}),...(u?{ativo:$('#x_ativo').checked}:{})}});if(s!==200)return d.error||'Não foi possível salvar.'}
+    catch(e){return e.code==='net'?'Sem internet. Tente de novo.':(e.msg||'Não foi possível salvar.')}
+    if(!resps.includes(nome)){resps=[...resps,nome];saveResps()}
+    toast(u?'Usuário atualizado.':`Usuário ${lg} criado.`);after?.()},
+  u?async()=>{if(!await ask(`Excluir o usuário ${u.login}?`,'<p>A pessoa não consegue mais entrar. As fichas dela continuam no sistema.</p>','Excluir',true))return false;
+    try{const {s,d}=await api('/usuarios/'+encodeURIComponent(u.login),{method:'DELETE'});if(s!==200){toast(d.error||'Não foi possível excluir.');return false}}catch{toast('Sem internet.');return false}
+    toast('Usuário excluído.');after?.();return true}:null);
+}
+function logout(){key='';setMe(null);try{localStorage.removeItem('cc.tok')}catch{}clearLocal();LS.set('cc.owner','');history.replaceState(null,'','#lista');location.reload()}
+$('#userBtn').onclick=()=>$('#manage').click();
 const enter=()=>{vGate.hidden=true;document.body.classList.remove('gated');route()};
-$('#gForm').addEventListener('submit',async e=>{e.preventDefault();const v=$('#gKey').value.trim();if(!v)return;key=v;$('#gErr').textContent='Verificando…';
-  try{await api('/ping');LS.set('cc.key',key);$('#gKey').value='';enter();pull()}
-  catch(err){if(err.code==='net')$('#gErr').textContent='Sem internet. Tente de novo quando tiver sinal.';else if(err.code==='nobackend'){LS.set('cc.key',key);enter();updateSync()}else if(err.code==='server')$('#gErr').textContent=err.msg}});
+$('#gForm').addEventListener('submit',async e=>{e.preventDefault();const login=U($('#gUser').value.trim()),senha=$('#gKey').value;if(!login||!senha)return;$('#gErr').textContent='Verificando…';
+  try{const {s,d}=await api('/login',{method:'POST',body:{login,senha}});if(s!==200||!d.token){$('#gErr').textContent=d.error||'Usuário ou senha incorretos.';return}
+    const prev=LS.get('cc.owner','');key=d.token;LS.set('cc.tok',key);setMe(d.user);$('#gKey').value='';LS.set('cc.owner',d.user.login);
+    if(prev!==d.user.login&&!(pend.size||dels.size||hq.length)){clearLocal();location.reload();return}
+    enter();pull()}
+  catch(err){if(err.code==='net')$('#gErr').textContent='Sem internet. Tente de novo quando tiver sinal.';else if(err.code==='nobackend'){enter();updateSync()}else if(err.code==='server')$('#gErr').textContent=err.msg}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushNow();else pull()});
 window.addEventListener('online',()=>pull());
 setInterval(()=>{if(cur&&!vEdit.hidden)refreshAll()},30000);
 setInterval(()=>{if(!document.hidden)pull()},45000);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
 
-renderList();setSync('load');
+setMe(me);renderList();setSync('load');
 (async()=>{
-  try{await api('/ping');route();pull()}
+  try{const {d}=await api('/ping');if(d?.user)setMe(d.user);route();pull()}
   catch(e){if(e.code==='auth')return;if(e.code==='nobackend'){route();updateSync();return}
     if(e.code==='server'){if(!key)gate(e.msg);else{route();toast(e.msg);updateSync()}return}
     if(!key)gate('Sem internet. Conecte-se para entrar pela primeira vez.');else{route();updateSync()}}
